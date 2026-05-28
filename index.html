@@ -1,0 +1,2565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TED Studio Scheduler</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  /* ── TED Brand Variables ────────────────────────────────────── */
+  :root {
+    --color-background-primary:   #FDFCF2; /* Almond */
+    --color-background-secondary: #F2EDE1; /* Sand */
+    --color-background-tertiary:  #EAE3D1; /* Deep sand */
+    --color-text-primary:         #272729; /* Charcoal */
+    --color-text-secondary:       #6B5B4E; /* Warm mid */
+    --color-text-tertiary:        #A09080; /* Warm light */
+    --color-border-tertiary:      rgba(65,49,40,0.11); /* Sequoia-tinted */
+    --color-border-secondary:     rgba(65,49,40,0.20);
+    --color-border-primary:       rgba(65,49,40,0.34);
+    --color-arroyo:               #E15F00;
+    --color-sequoia:              #413128;
+    --color-muir:                 #38506C;
+    --color-farallon:             #5C8E95;
+    --color-mojave:               #D6926B;
+    --color-mojave-light:         #FFB47D;
+    --border-radius-md:           6px;
+    --border-radius-lg:           10px;
+    --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --font-mono: 'DM Mono', 'SF Mono', monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-background-primary:   #1C1B18;
+      --color-background-secondary: #272520;
+      --color-background-tertiary:  #111009;
+      --color-text-primary:         #F0EFE5;
+      --color-text-secondary:       #A09080;
+      --color-text-tertiary:        #6B5B4E;
+      --color-border-tertiary:      rgba(253,252,242,0.09);
+      --color-border-secondary:     rgba(253,252,242,0.17);
+      --color-border-primary:       rgba(253,252,242,0.28);
+    }
+  }
+
+  /* ── Reset + Base ───────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--color-background-tertiary);
+    color: var(--color-text-primary);
+    min-height: 100vh;
+    padding: 0 0 4rem;
+  }
+
+  /* ── Page Header ────────────────────────────────────────────── */
+  .page-header {
+    background: var(--color-sequoia);
+    border-bottom: none;
+    padding: 1rem 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .page-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #FDFCF2;
+  }
+  .page-sub {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-mojave-light);
+    opacity: 0.7;
+  }
+  .page-version {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    color: #FDFCF2;
+    opacity: 0.4;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── Main Container ─────────────────────────────────────────── */
+  .container {
+    max-width: 820px;
+    margin: 2rem auto;
+    background: var(--color-background-primary);
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-lg);
+    padding: 1.5rem 1.75rem;
+  }
+
+  /* ── Shared UI ──────────────────────────────────────────────── */
+  .tabs { display: flex; border-bottom: 0.5px solid var(--color-border-secondary); margin-bottom: 1.25rem; gap: 2px; }
+  .tab-btn { font-size: 12px; padding: 7px 14px; border: none; background: none; cursor: pointer; color: var(--color-text-secondary); border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 400; font-family: var(--font-sans); }
+  .tab-btn.active { color: var(--color-text-primary); font-weight: 500; border-bottom-color: var(--color-text-primary); }
+  .tab-btn:hover:not(.active) { color: var(--color-text-primary); }
+  .tab-panel { display: none; } .tab-panel.active { display: block; }
+  .form-row { display: grid; gap: 8px; margin-bottom: 8px; }
+  .form-row.two { grid-template-columns: 1fr 1fr; }
+  .form-row.three { grid-template-columns: 1fr 1fr 1fr; }
+  .field { display: flex; flex-direction: column; gap: 3px; }
+  .field label { font-size: 11px; color: var(--color-text-secondary); }
+  .field input, .field select {
+    font-size: 13px; padding: 6px 9px;
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-primary);
+    color: var(--color-text-primary); width: 100%;
+    font-family: var(--font-sans);
+  }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--color-border-primary); }
+  .btn {
+    font-size: 11px; padding: 6px 14px;
+    border: 0.5px solid var(--color-sequoia);
+    border-radius: var(--border-radius-md);
+    background: var(--color-sequoia);
+    color: #FDFCF2; cursor: pointer;
+    font-family: var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .btn:hover { background: #2e221b; border-color: #2e221b; }
+  .sec-label { font-size: 10px; font-weight: 400; text-transform: uppercase; letter-spacing: .14em; color: var(--color-text-tertiary); margin-bottom: 8px; font-family: var(--font-mono); }
+  .divider { border: none; border-top: 0.5px solid var(--color-border-tertiary); margin: 1.25rem 0; }
+  .err { font-size: 12px; color: #A32D2D; margin-top: 4px; }
+  .empty-state { padding: 1.5rem 0; color: var(--color-text-tertiary); font-size: 13px; text-align: center; }
+
+  /* ── Badges ─────────────────────────────────────────────────── */
+  .badge { display: inline-block; font-size: 10px; padding: 2px 8px; border-radius: 999px; font-weight: 400; white-space: nowrap; font-family: var(--font-mono); letter-spacing: .04em; }
+  .badge-lg { background: rgba(56,80,108,0.12); color: #38506C; }
+  .badge-mo { background: rgba(92,142,149,0.12); color: #3d6b70; }
+  .badge-mi { background: rgba(160,144,128,0.15); color: #6B5B4E; }
+  .badge-svc { background: rgba(225,95,0,0.10); color: #9B3500; }
+  @media (prefers-color-scheme: dark) {
+    .badge-lg { background: rgba(56,80,108,0.3); color: #8aafc8; }
+    .badge-mo { background: rgba(92,142,149,0.3); color: #8fc4c9; }
+    .badge-mi { background: rgba(160,144,128,0.2); color: #c8b5a6; }
+    .badge-svc { background: rgba(225,95,0,0.2); color: #f09050; }
+  }
+
+  /* ── Project Pills ──────────────────────────────────────────── */
+  .proj-pill { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); margin-bottom: 6px; font-size: 13px; }
+  .proj-pill:hover { background: var(--color-background-secondary); }
+  .proj-pill.active { border-color: var(--color-border-primary); background: var(--color-background-secondary); }
+  .proj-pill.editing { border-color: var(--color-arroyo); background: rgba(225,95,0,0.06); }
+  @media (prefers-color-scheme: dark) { .proj-pill.editing { background: rgba(225,95,0,0.12); border-color: var(--color-arroyo); } }
+  .proj-pill-name { flex: 1; font-weight: 500; color: var(--color-text-primary); cursor: pointer; }
+  .proj-pill-meta { font-size: 11px; color: var(--color-text-tertiary); font-family: var(--font-mono); }
+  .pill-actions { display: flex; gap: 4px; flex-shrink: 0; }
+  .pill-btn { font-size: 10px; padding: 3px 8px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: none; color: var(--color-text-secondary); cursor: pointer; font-family: var(--font-mono); letter-spacing: .05em; text-transform: uppercase; }
+  .pill-btn:hover { background: var(--color-background-primary); color: var(--color-text-primary); }
+  .pill-btn.del:hover { color: var(--color-arroyo); border-color: var(--color-arroyo); }
+  .pri-num { font-size: 10px; font-weight: 500; color: var(--color-text-secondary); background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 2px 7px; font-family: var(--font-mono); flex-shrink: 0; min-width: 22px; text-align: center; letter-spacing: .03em; }
+  .pri-arrows { display: inline-flex; flex-direction: column; gap: 1px; flex-shrink: 0; }
+  .pri-arrow { font-size: 9px; padding: 0 6px; line-height: 1.3; border: 0.5px solid var(--color-border-tertiary); background: transparent; color: var(--color-text-tertiary); cursor: pointer; border-radius: 3px; font-family: var(--font-mono); }
+  .pri-arrow:hover:not(:disabled) { color: var(--color-text-primary); border-color: var(--color-text-secondary); background: var(--color-background-primary); }
+  .pri-arrow:disabled { opacity: 0.25; cursor: not-allowed; }
+  .form-editing { border: 0.5px solid var(--color-arroyo); border-radius: var(--border-radius-md); padding: 1rem; margin-bottom: .5rem; background: rgba(225,95,0,0.05); }
+  @media (prefers-color-scheme: dark) { .form-editing { background: rgba(225,95,0,0.1); } }
+  .form-editing-label { font-size: 10px; font-weight: 400; color: var(--color-arroyo); margin-bottom: 8px; text-transform: uppercase; letter-spacing: .10em; font-family: var(--font-mono); }
+
+  /* ── Crew Editor ────────────────────────────────────────────── */
+  .crew-tbl { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 8px; }
+  .crew-tbl th { font-size: 10px; font-weight: 400; color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: .08em; padding: 0 6px 8px; text-align: left; font-family: var(--font-mono); }
+  .crew-tbl th.crew-day-th { text-align: center; width: 56px; }
+  .crew-tbl th.crew-total-th { text-align: right; padding-right: 10px; width: 56px; }
+  .crew-tbl td { padding: 6px; border-bottom: 0.5px solid var(--color-border-tertiary); vertical-align: middle; }
+  .crew-tbl tr:last-child td { border-bottom: none; }
+  .crew-name-input { font-size: 12px; padding: 5px 7px; border: 0.5px solid transparent; border-radius: var(--border-radius-md); background: transparent; color: var(--color-text-primary); width: 150px; font-family: var(--font-sans); }
+  .crew-name-input:hover { border-color: var(--color-border-tertiary); }
+  .crew-name-input:focus { border-color: var(--color-border-secondary); background: var(--color-background-primary); outline: none; }
+  .crew-role-sel { font-size: 11px; padding: 4px 6px; border: 0.5px solid transparent; border-radius: var(--border-radius-md); background: transparent; color: var(--color-text-secondary); font-family: var(--font-mono); cursor: pointer; }
+  .crew-role-sel:hover { border-color: var(--color-border-tertiary); }
+  .crew-role-sel:focus { border-color: var(--color-border-secondary); background: var(--color-background-primary); outline: none; }
+  .crew-day-cell { text-align: center; }
+  .crew-hr-input { font-size: 12px; padding: 4px 4px; border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); width: 44px; text-align: center; font-family: var(--font-sans); }
+  .crew-hr-input:focus { outline: none; border-color: var(--color-border-secondary); }
+  .crew-hr-input.crew-off { color: var(--color-text-tertiary); background: transparent; border-style: dashed; }
+  .crew-total { font-size: 11px; color: var(--color-text-secondary); font-family: var(--font-mono); text-align: right; padding-right: 10px; }
+  .crew-rm-btn { font-size: 10px; color: var(--color-text-tertiary); background: none; border: 0.5px solid var(--color-border-tertiary); cursor: pointer; padding: 4px 9px; border-radius: var(--border-radius-md); font-family: var(--font-mono); letter-spacing: .05em; text-transform: uppercase; }
+  .crew-rm-btn:hover { color: var(--color-arroyo); border-color: var(--color-arroyo); background: var(--color-background-primary); }
+
+  /* ── Eligibility Matrix ─────────────────────────────────────── */
+  .matrix-wrap { overflow-x: auto; }
+  .e-matrix { border-collapse: collapse; font-size: 11px; width: 100%; }
+  .e-matrix th { font-size: 10px; color: var(--color-text-tertiary); font-weight: 400; text-transform: uppercase; letter-spacing: .08em; padding: 0 5px 6px; text-align: center; font-family: var(--font-mono); }
+  .e-matrix th.name-th { text-align: left; }
+  .e-matrix td { padding: 5px; border-bottom: 0.5px solid var(--color-border-tertiary); text-align: center; vertical-align: middle; }
+  .e-matrix td.name-td { text-align: left; font-size: 12px; color: var(--color-text-primary); white-space: nowrap; padding-right: 8px; }
+  .e-matrix td.name-td span { font-size: 10px; color: var(--color-text-tertiary); margin-left: 4px; font-family: var(--font-mono); }
+  .e-matrix tr:last-child td { border-bottom: none; }
+  .grp-hdr th.g-fab { color: var(--color-muir); } .grp-hdr th.g-fin { color: var(--color-farallon); } .grp-hdr th.g-end { color: var(--color-arroyo); }
+  @media (prefers-color-scheme: dark) {
+    .grp-hdr th.g-fab { color: #8aafc8; } .grp-hdr th.g-fin { color: #8fc4c9; } .grp-hdr th.g-end { color: #f09050; }
+  }
+  .e-cell { width: 22px; height: 22px; border-radius: 50%; margin: 0 auto; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 400; cursor: pointer; border: 1.5px dashed var(--color-border-secondary); opacity: .25; font-family: var(--font-mono); }
+  .e-cell:hover { opacity: .5; }
+  .e-P { background: var(--color-sequoia); color: #FDFCF2; border: none; opacity: 1; }
+  .e-S { background: rgba(65,49,40,0.1); color: var(--color-sequoia); border: 1.5px solid var(--color-sequoia); opacity: 1; }
+  @media (prefers-color-scheme: dark) { .e-S { background: rgba(253,252,242,0.1); color: #c8b5a6; border-color: #c8b5a6; } }
+
+  /* ── Exceptions ─────────────────────────────────────────────── */
+  .exc-item { display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 7px 0; border-bottom: 0.5px solid var(--color-border-tertiary); color: var(--color-text-primary); }
+  .exc-item:last-child { border-bottom: none; }
+  .exc-dot { width: 7px; height: 7px; border-radius: 50%; background: #E24B4A; flex-shrink: 0; }
+  .exc-detail { flex: 1; } .exc-hrs { font-size: 11px; color: var(--color-text-tertiary); }
+  .del-btn { font-size: 12px; color: var(--color-text-tertiary); background: none; border: none; cursor: pointer; padding: 2px 5px; border-radius: 4px; }
+  .del-btn:hover { color: var(--color-text-primary); background: var(--color-background-secondary); }
+
+  /* ── Schedule Table ─────────────────────────────────────────── */
+  .pdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+  .dot-fab { background: var(--color-muir); } .dot-fin { background: var(--color-farallon); } .dot-end { background: var(--color-arroyo); }
+  table.st { width: 100%; border-collapse: collapse; }
+  table.st th { font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: .04em; color: var(--color-text-tertiary); padding: 0 6px 8px; text-align: left; border-bottom: 0.5px solid var(--color-border-primary); white-space: nowrap; }
+  table.st td { padding: 8px 6px; border-bottom: 0.5px solid var(--color-border-tertiary); font-size: 12px; color: var(--color-text-primary); vertical-align: middle; }
+  table.st tr:last-child td { border-bottom: none; }
+  .asgn-sel { font-size: 12px; padding: 5px 7px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); width: 190px; font-family: var(--font-sans); }
+  .hrs-input { font-size: 12px; padding: 5px 7px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); width: 58px; text-align: right; font-family: var(--font-sans); }
+  .asgn-sel:focus, .hrs-input:focus { outline: none; border-color: var(--color-border-primary); }
+  .sched-date { font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .unassigned { font-size: 11px; color: var(--color-text-tertiary); font-style: italic; }
+  .hrs-default { font-size: 10px; color: var(--color-text-tertiary); text-align: right; margin-top: 1px; }
+
+  /* ── Timeline ───────────────────────────────────────────────── */
+  .tl-section { margin-top: 1.25rem; padding-top: 1rem; border-top: 0.5px solid var(--color-border-secondary); }
+  .tl-heading { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .05em; color: var(--color-text-secondary); margin-bottom: 10px; }
+  .tl-row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .tl-name { font-size: 11px; color: var(--color-text-secondary); width: 140px; text-align: right; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tl-track { flex: 1; height: 10px; background: var(--color-background-secondary); border-radius: 5px; position: relative; }
+  .tl-bar { position: absolute; height: 100%; border-radius: 5px; min-width: 4px; }
+  .bar-fab { background: #378ADD; } .bar-fin { background: #1D9E75; } .bar-end { background: #BA7517; }
+  .tl-end { font-size: 10px; color: var(--color-text-tertiary); width: 64px; text-align: right; flex-shrink: 0; white-space: nowrap; }
+  .tl-axis { display: flex; justify-content: space-between; font-size: 10px; color: var(--color-text-tertiary); padding-left: 148px; padding-right: 72px; margin-top: 2px; }
+
+  /* ── Conflicts ──────────────────────────────────────────────── */
+  .conflict-panel { background: #FCEBEB; border-radius: var(--border-radius-md); padding: 10px 14px; margin-top: 1rem; }
+  .conflict-title { font-size: 11px; font-weight: 500; color: #A32D2D; margin-bottom: 6px; }
+  .conflict-item { font-size: 11px; color: #A32D2D; padding: 2px 0; }
+  @media (prefers-color-scheme: dark) {
+    .conflict-panel { background: #501313; }
+    .conflict-title, .conflict-item { color: #F7C1C1; }
+  }
+
+  /* ── Multi-assignee phase cards ────────────────────────────── */
+  .phase-cards { display: flex; flex-direction: column; gap: 10px; }
+  .phase-card { border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); overflow: hidden; }
+  .phase-card-head { display: flex; align-items: center; gap: 8px; padding: 9px 12px; background: var(--color-background-secondary); border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .phase-card-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .phase-card-label { flex: 1; font-size: 13px; font-weight: 500; color: var(--color-text-primary); }
+  .phase-hrs-wrap { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--color-text-secondary); }
+  .phase-hrs-wrap input { font-size: 12px; padding: 3px 7px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); width: 56px; text-align: right; font-family: var(--font-sans); }
+  .phase-card-body { padding: 4px 0; }
+  .asgn-row { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .asgn-row:last-child { border-bottom: none; }
+  .asgn-idx { font-size: 10px; color: var(--color-text-tertiary); width: 14px; flex-shrink: 0; text-align: center; font-family: var(--font-mono); }
+  .asgn-sel-sm { font-size: 12px; padding: 4px 8px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); flex: 1; min-width: 0; font-family: var(--font-sans); }
+  .asgn-hrs-sm { font-size: 12px; padding: 4px 7px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); width: 56px; text-align: right; font-family: var(--font-sans); flex-shrink: 0; }
+  .asgn-sel-sm:focus, .asgn-hrs-sm:focus { outline: none; border-color: var(--color-border-primary); }
+  .asgn-dates { font-size: 11px; color: var(--color-text-secondary); white-space: nowrap; min-width: 112px; flex-shrink: 0; font-family: var(--font-mono); }
+  .asgn-dates.unset { color: var(--color-text-tertiary); font-style: italic; }
+  .asgn-rem { font-size: 12px; color: var(--color-text-tertiary); background: none; border: none; cursor: pointer; padding: 2px 5px; border-radius: 4px; flex-shrink: 0; line-height: 1; }
+  .asgn-rem:hover { color: var(--color-arroyo); background: var(--color-background-secondary); }
+  .phase-card-footer { display: flex; align-items: center; gap: 10px; padding: 7px 12px; background: var(--color-background-secondary); border-top: 0.5px solid var(--color-border-tertiary); }
+  .add-asgn-btn { font-size: 10px; padding: 4px 10px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-secondary); cursor: pointer; font-family: var(--font-mono); letter-spacing: .06em; text-transform: uppercase; }
+  .add-asgn-btn:hover { background: var(--color-sequoia); color: #FDFCF2; border-color: var(--color-sequoia); }
+  .mode-toggle { display: inline-flex; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); overflow: hidden; flex-shrink: 0; }
+  .mode-btn { font-size: 10px; padding: 3px 9px; border: none; background: none; color: var(--color-text-tertiary); cursor: pointer; font-family: var(--font-mono); letter-spacing: .04em; text-transform: uppercase; }
+  .mode-btn + .mode-btn { border-left: 0.5px solid var(--color-border-secondary); }
+  .mode-btn.active { background: var(--color-sequoia); color: #FDFCF2; }
+  .mode-btn:not(.active):hover { background: var(--color-background-secondary); color: var(--color-text-primary); }
+  .hrs-tally { font-size: 11px; color: var(--color-text-tertiary); font-family: var(--font-mono); }
+  .hrs-tally.warn { color: var(--color-arroyo); font-weight: 500; }
+  .hrs-tally.ok { color: var(--color-farallon); font-weight: 500; }
+  .phase-end-badge { margin-left: auto; font-size: 11px; color: var(--color-text-secondary); font-family: var(--font-mono); }
+  .phase-end-badge strong { color: var(--color-text-primary); font-weight: 500; }
+
+  /* ── Milestones + Float ─────────────────────────────────────── */
+  .milestone-row { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .milestone-row:last-child { border-bottom: none; }
+  .milestone-icon { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; display: flex; align-items: center; justify-content: center; }
+  .milestone-icon svg { width: 12px; height: 12px; }
+  .milestone-body { flex: 1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .milestone-label { font-size: 12px; font-weight: 500; color: var(--color-text-primary); min-width: 160px; }
+  .milestone-sub { font-size: 11px; color: var(--color-text-tertiary); flex-basis: 100%; margin-top: 1px; }
+  .milestone-date-input { font-size: 12px; padding: 4px 8px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); font-family: var(--font-sans); }
+  .milestone-date-input:focus { outline: none; border-color: var(--color-arroyo); }
+  .svc-notes-input { font-size: 12px; padding: 4px 8px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); font-family: var(--font-sans); flex: 1; min-width: 0; }
+  .svc-notes-input:focus { outline: none; border-color: var(--color-arroyo); }
+  .svc-notes-input:disabled { background: var(--color-background-secondary); color: var(--color-text-tertiary); }
+  .svc-date-input { font-size: 11px; padding: 3px 6px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-secondary); font-family: var(--font-mono); width: 130px; }
+  .svc-date-input:focus { outline: none; border-color: var(--color-arroyo); color: var(--color-text-primary); }
+  .svc-date-input:disabled { background: var(--color-background-secondary); color: var(--color-text-tertiary); }
+  .svc-date-pin { font-size: 10px; color: var(--color-text-tertiary); font-family: var(--font-mono); letter-spacing: .04em; padding-right: 2px; }
+  .milestone-clear { font-size: 11px; color: var(--color-text-tertiary); background: none; border: none; cursor: pointer; padding: 2px 4px; }
+  .milestone-clear:hover { color: var(--color-arroyo); }
+  .milestone-set-badge { font-size: 10px; font-family: var(--font-mono); letter-spacing: .04em; padding: 2px 7px; border-radius: 999px; background: rgba(225,95,0,0.1); color: var(--color-arroyo); border: 0.5px solid rgba(225,95,0,0.25); }
+  /* Gantt milestone marker */
+  .gantt-milestone { position: absolute; top: 50%; transform: translate(-50%,-50%) rotate(45deg); width: 10px; height: 10px; cursor: pointer; z-index: 5; border: 2px solid #FDFCF2; }
+  .gantt-milestone:hover { filter: brightness(1.2); }
+  .gantt-milestone-material { background: var(--color-mojave); }
+  .gantt-milestone-prepro   { background: var(--color-farallon); }
+  /* Float bar */
+  .gantt-float {
+    position: absolute; top: 6px; bottom: 6px;
+    background: repeating-linear-gradient(45deg,
+      rgba(65,49,40,0.18),
+      rgba(65,49,40,0.18) 4px,
+      transparent 4px,
+      transparent 9px);
+    border: 0.5px dashed rgba(65,49,40,0.35);
+    border-radius: 2px;
+    pointer-events: auto;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .gantt-float-label {
+    font-family: var(--font-mono); font-size: 9px;
+    color: rgba(65,49,40,0.55); letter-spacing: 0.05em;
+    text-transform: uppercase; white-space: nowrap; padding: 0 4px;
+    background: var(--color-background-primary); border-radius: 2px;
+  }
+  @media (prefers-color-scheme: dark) {
+    .gantt-float {
+      background: repeating-linear-gradient(45deg,
+        rgba(253,252,242,0.14),
+        rgba(253,252,242,0.14) 4px,
+        transparent 4px,
+        transparent 9px);
+      border-color: rgba(253,252,242,0.25);
+    }
+    .gantt-float-label { color: rgba(253,252,242,0.5); }
+  }
+  /* Milestone legend strip */
+  .ms-legend { display: flex; gap: 14px; margin-top: 8px; font-size: 11px; color: var(--color-text-secondary); flex-wrap: wrap; }
+  .ms-leg-item { display: flex; align-items: center; gap: 5px; }
+  .ms-leg-diamond { width: 9px; height: 9px; transform: rotate(45deg); flex-shrink: 0; border: 1.5px solid #FDFCF2; }
+  .ms-leg-float { width: 22px; height: 11px; background: repeating-linear-gradient(45deg, rgba(65,49,40,0.22), rgba(65,49,40,0.22) 3px, transparent 3px, transparent 7px); border: 0.5px dashed rgba(65,49,40,0.35); border-radius: 2px; flex-shrink: 0; }
+  @media (prefers-color-scheme: dark) {
+    .ms-leg-float { background: repeating-linear-gradient(45deg, rgba(253,252,242,0.18), rgba(253,252,242,0.18) 3px, transparent 3px, transparent 7px); border-color: rgba(253,252,242,0.3); }
+  }
+  .viz-toggle-bar { display: flex; gap: 0; margin-bottom: 1.25rem; border: 0.5px solid var(--color-sequoia); border-radius: var(--border-radius-md); overflow: hidden; width: fit-content; }
+  .viz-toggle-btn { font-size: 10px; font-weight: 400; padding: 8px 24px; border: none; background: var(--color-background-primary); color: var(--color-text-secondary); cursor: pointer; font-family: var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; transition: background 0.1s, color 0.1s; }
+  .viz-toggle-btn + .viz-toggle-btn { border-left: 0.5px solid var(--color-sequoia); }
+  .viz-toggle-btn.active { background: var(--color-sequoia); color: #FDFCF2; }
+  .viz-toggle-btn:not(.active):hover { background: var(--color-background-secondary); color: var(--color-text-primary); }
+  .viz-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 1rem; }
+  .viz-nav-btn { font-size: 10px; padding: 5px 12px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-secondary); cursor: pointer; font-family: var(--font-mono); letter-spacing: .06em; text-transform: uppercase; }
+  .viz-nav-btn:hover { background: var(--color-background-secondary); color: var(--color-text-primary); }
+  .viz-nav-label { font-size: 11px; font-weight: 500; color: var(--color-text-primary); flex: 1; text-align: center; font-family: var(--font-mono); letter-spacing: .06em; }
+
+  /* Shared grid */
+  .viz-grid-wrap { overflow-x: auto; border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); }
+  .viz-grid { display: inline-block; min-width: 100%; }
+  .viz-row { display: flex; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .viz-row:last-child { border-bottom: none; }
+  .viz-label { width: 130px; min-width: 130px; flex-shrink: 0; position: sticky; left: 0; background: var(--color-background-primary); z-index: 2; border-right: 0.5px solid var(--color-border-tertiary); padding: 0 10px; display: flex; flex-direction: column; justify-content: center; }
+  .viz-header-label { background: var(--color-background-secondary) !important; }
+  .viz-days-area { position: relative; display: flex; flex-shrink: 0; }
+  .viz-header-row .viz-days-area { background: var(--color-background-secondary); }
+
+  /* Header cells */
+  .viz-month-hdr { display: inline-flex; align-items: center; justify-content: center; height: 20px; font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: .05em; color: var(--color-text-secondary); border-right: 0.5px solid var(--color-border-tertiary); flex-shrink: 0; overflow: hidden; }
+  .viz-day-row .viz-days-area { height: 26px; }
+  .viz-day-hdr { display: inline-flex; align-items: center; justify-content: center; font-size: 10px; color: var(--color-text-tertiary); flex-shrink: 0; border-right: 0.5px solid var(--color-border-tertiary); height: 100%; }
+  .viz-wknd-hdr { background: var(--color-background-secondary); }
+  .viz-today-hdr { background: var(--color-arroyo); color: #fff !important; border-radius: 3px; }
+
+  /* Today line */
+  .viz-today-line { position: absolute; top: 0; bottom: 0; width: 1.5px; background: var(--color-arroyo); opacity: .75; z-index: 3; pointer-events: none; }
+
+  /* Gantt */
+  .viz-proj-row { min-height: 48px; }
+  .viz-proj-row .viz-days-area { height: 48px; }
+  .gantt-proj-client { font-size: 10px; color: var(--color-text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-mono); letter-spacing: .04em; }
+  .gantt-proj-name { font-size: 12px; font-weight: 500; color: var(--color-text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gantt-svc-label { font-size: 11px; color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 10px; display: flex; align-items: center; gap: 4px; }
+  .gantt-svc-label::before { content: '↳'; color: var(--color-text-tertiary); font-size: 10px; flex-shrink: 0; }
+  .gantt-bar { position: absolute; top: 11px; height: 26px; border-radius: 3px; cursor: pointer; display: flex; align-items: center; overflow: hidden; transition: filter 0.1s; z-index: 1; }
+  .gantt-bar:hover { filter: brightness(1.15); z-index: 4; }
+  .gantt-bar.bar-fab { background: var(--color-muir); }
+  .gantt-bar.bar-fin { background: var(--color-farallon); }
+  .gantt-bar.bar-end { background: var(--color-arroyo); }
+  .gantt-bar-label { font-size: 10px; color: #FDFCF2; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; font-family: var(--font-mono); letter-spacing: .04em; position: relative; z-index: 2; }
+  /* Per-day cells: layered ON TOP of the base .gantt-bar to indicate which
+     days within a phase are paused (committed elsewhere) or off (weekend/non-workday).
+     The base bar shows the "active" color; cells overlay where status differs. */
+  .gantt-day-cell { position: absolute; pointer-events: none; z-index: 1; }
+  .gantt-day-cell.day-paused {
+    background: repeating-linear-gradient(45deg,
+      rgba(253,252,242,0.55),
+      rgba(253,252,242,0.55) 3px,
+      transparent 3px, transparent 7px);
+  }
+  .gantt-day-cell.day-off {
+    background: rgba(253,252,242,0.85);
+  }
+  @media (prefers-color-scheme: dark) {
+    .gantt-day-cell.day-paused {
+      background: repeating-linear-gradient(45deg,
+        rgba(20,20,20,0.45),
+        rgba(20,20,20,0.45) 3px,
+        transparent 3px, transparent 7px);
+    }
+    .gantt-day-cell.day-off { background: rgba(15,15,15,0.7); }
+  }
+
+  /* Capacity */
+  .viz-cap-row { min-height: 32px; }
+  .viz-cap-row .viz-days-area { height: 32px; }
+  .cap-emp-name { font-size: 12px; font-weight: 500; color: var(--color-text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cap-emp-hrs { font-size: 10px; color: var(--color-text-tertiary); font-family: var(--font-mono); }
+  .cap-cell { flex-shrink: 0; height: 100%; border-right: 0.5px solid var(--color-border-tertiary); cursor: pointer; transition: filter .1s; }
+  .cap-cell:hover { filter: brightness(.92); }
+  .cap-free    { background: var(--color-background-primary); }
+  .cap-light   { background: #FFD4A8; }
+  .cap-medium  { background: var(--color-mojave); }
+  .cap-full    { background: var(--color-sequoia); }
+  .cap-over    { background: var(--color-arroyo); }
+  .cap-dayoff  { background: repeating-linear-gradient(45deg, #F2EDE1, #F2EDE1 3px, #FDFCF2 3px, #FDFCF2 8px); }
+  .cap-nonwork { background: var(--color-background-secondary); cursor: default; }
+  .cap-today   { outline: 2px solid var(--color-arroyo); outline-offset: -2px; z-index: 2; position: relative; }
+  @media (prefers-color-scheme: dark) {
+    .cap-light   { background: #6B3D1A; }
+    .cap-medium  { background: #7A4B2A; }
+    .cap-full    { background: #2e221b; }
+    .cap-over    { background: #9B3500; }
+    .cap-dayoff  { background: repeating-linear-gradient(45deg, #2e221b, #2e221b 3px, #1C1B18 3px, #1C1B18 8px); }
+  }
+
+  /* Capacity legend */
+  .cap-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: 11px; color: var(--color-text-secondary); }
+  .cap-leg-item { display: flex; align-items: center; gap: 5px; }
+  .cap-leg-swatch { width: 12px; height: 12px; border-radius: 2px; border: 0.5px solid var(--color-border-tertiary); flex-shrink: 0; }
+
+  /* Tooltip */
+  #viz-tooltip { position: fixed; z-index: 1000; background: var(--color-background-primary); border: 0.5px solid var(--color-border-primary); border-radius: var(--border-radius-md); padding: 12px 14px; box-shadow: 0 4px 20px rgba(0,0,0,.15); min-width: 200px; max-width: 260px; display: none; pointer-events: none; }
+  .tt-client { font-size: 11px; color: var(--color-text-tertiary); margin-bottom: 1px; }
+  .tt-proj { font-size: 13px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 8px; }
+  .tt-row { display: flex; justify-content: space-between; font-size: 12px; padding: 2px 0; gap: 12px; }
+  .tt-label { color: var(--color-text-secondary); flex-shrink: 0; }
+  .tt-row span:last-child { color: var(--color-text-primary); font-weight: 500; text-align: right; }
+  .tt-divider { border-top: 0.5px solid var(--color-border-tertiary); margin: 7px 0; }
+  .tt-proj-draw { font-size: 11px; color: var(--color-text-secondary); padding: 2px 0; }
+</style>
+</head>
+<body>
+
+<!-- First-run connection screen (shown until a backend is chosen) -->
+<div id="setup-screen" style="display:none;position:fixed;inset:0;z-index:9999;background:var(--color-background-secondary);overflow:auto;">
+  <div style="max-width:560px;margin:8vh auto;padding:0 24px;">
+    <div style="font-family:var(--font-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--color-text-tertiary);margin-bottom:8px;">Theodore Ellison Designs · Studio Scheduler</div>
+    <h1 style="font-size:24px;font-weight:600;color:var(--color-text-primary);margin:0 0 16px;">First-time setup</h1>
+    <p style="font-size:14px;line-height:1.6;color:var(--color-text-secondary);margin:0 0 24px;">
+      Choose where this scheduler keeps its data. You only do this once on each device.
+    </p>
+
+    <div style="border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:18px 20px;margin-bottom:14px;background:var(--color-background-primary);">
+      <div style="font-size:15px;font-weight:600;color:var(--color-text-primary);margin-bottom:6px;">Shared — Google Sheet</div>
+      <div style="font-size:13px;line-height:1.55;color:var(--color-text-secondary);margin-bottom:14px;">
+        Everyone on the team sees the same data. Paste your Apps Script Web App URL (ends in <strong>/exec</strong>). Set this up using the deployment guide.
+      </div>
+      <input type="text" id="setup-exec-url" placeholder="https://script.google.com/macros/s/…/exec"
+        style="width:100%;box-sizing:border-box;font-size:13px;font-family:var(--font-mono);padding:9px 11px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);margin-bottom:10px;">
+      <div id="setup-error" style="display:none;font-size:12px;color:var(--color-arroyo);margin-bottom:10px;"></div>
+      <button class="btn btn-primary" id="setup-connect-btn" style="width:100%;">Connect and launch →</button>
+    </div>
+
+    <div style="border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:18px 20px;background:var(--color-background-primary);">
+      <div style="font-size:15px;font-weight:600;color:var(--color-text-primary);margin-bottom:6px;">This device only — local storage</div>
+      <div style="font-size:13px;line-height:1.55;color:var(--color-text-secondary);margin-bottom:14px;">
+        Data is saved in this browser. Nothing is shared with other people or devices. Good for trying things out or single-user use. You can switch to the shared option later.
+      </div>
+      <button class="btn" id="setup-local-btn" style="width:100%;">Use local storage on this device →</button>
+    </div>
+
+    <div style="font-size:11px;color:var(--color-text-tertiary);margin-top:18px;line-height:1.5;">
+      To change this later, use the connection status indicator in the top-right of the app.
+    </div>
+  </div>
+</div>
+
+<div class="page-header">
+  <span class="page-title">Theodore Ellison Designs</span>
+  <span class="page-sub">Studio Scheduler</span>
+  <span class="page-version">v0.7 — internal test</span>
+  <span id="sync-status" style="margin-left:auto;font-family:var(--font-mono);font-size:11px;letter-spacing:.03em;cursor:pointer;padding:4px 10px;border-radius:999px;border:0.5px solid var(--color-border-tertiary);color:var(--color-text-tertiary);white-space:nowrap;" title="Click for connection options">● Local</span>
+</div>
+
+<div class="container">
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="projects">Projects</button>
+    <button class="tab-btn" data-tab="setup">Crew setup</button>
+    <button class="tab-btn" data-tab="schedule">Schedule</button>
+    <button class="tab-btn" data-tab="visualize">Visualize</button>
+  </div>
+
+  <!-- ── Projects Tab ──────────────────────────────────────── -->
+  <div id="tab-projects" class="tab-panel active">
+    <div class="sec-label">Add project</div>
+    <div class="form-row two">
+      <div class="field"><label>Client</label><input id="f-client" type="text" placeholder="Client name"></div>
+      <div class="field"><label>Project / description</label><input id="f-name" type="text" placeholder="Project name"></div>
+    </div>
+    <div class="form-row three">
+      <div class="field"><label>Product type</label>
+        <select id="f-type"><option value="">— select —</option><option value="leaded">Leaded Glass</option><option value="mosaic">Mosaic</option><option value="mirror">Mirror (TBD)</option><optgroup label="End Services"><option value="crating">Crating</option><option value="installation">Installation</option><option value="delivery">Delivery</option></optgroup></select>
+      </div>
+      <div class="field"><label>Build hours</label><input id="f-build" type="number" min="1" placeholder="0"></div>
+      <div class="field"><label>Float days</label>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <input id="f-float" type="number" min="0" placeholder="0" style="width:60px;" title="Calendar-day buffer">
+          <select id="f-float-pos" style="font-size:12px;padding:6px 8px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);font-family:var(--font-sans);flex:1;">
+            <option value="before">Before</option>
+            <option value="after">After</option>
+            <option value="split">Split</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div id="f-endsvc-section">
+    <div class="sec-label" style="margin-top:.75rem;">End services <span style="font-weight:400;text-transform:none;letter-spacing:0;font-family:var(--font-sans);font-size:11px;color:var(--color-text-tertiary);">— leave date blank to schedule after build, or pin to a specific date</span></div>
+    <div style="border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:4px 12px;margin-bottom:10px;" id="f-endsvc-wrap">
+      <div class="milestone-row">
+        <div class="milestone-body" style="gap:10px;flex-wrap:wrap;">
+          <input type="checkbox" id="f-svc-ship" style="width:14px;height:14px;flex-shrink:0;cursor:pointer;accent-color:var(--color-arroyo);">
+          <span class="milestone-label" style="min-width:140px;">Shipping &amp; crating</span>
+          <input type="number" class="milestone-date-input" id="f-svc-ship-hrs" placeholder="hrs" min="0.5" step="0.5" style="width:70px;" disabled>
+          <span class="svc-date-pin">on:</span>
+          <input type="date" class="svc-date-input" id="f-svc-ship-date" disabled title="Optional: pin to this date">
+          <input type="text" class="svc-notes-input" id="f-svc-ship-notes" placeholder="Notes…" disabled>
+          <input type="text" class="svc-notes-input" id="f-svc-ship-shared" placeholder="🔗 Shared with project…" disabled title="Free-text note: which other project(s) this end service is shared with">
+        </div>
+      </div>
+      <div class="milestone-row">
+        <div class="milestone-body" style="gap:10px;flex-wrap:wrap;">
+          <input type="checkbox" id="f-svc-delivery" style="width:14px;height:14px;flex-shrink:0;cursor:pointer;accent-color:var(--color-arroyo);">
+          <span class="milestone-label" style="min-width:120px;">Delivery</span>
+          <input type="number" class="milestone-date-input" id="f-svc-delivery-hrs" placeholder="hrs" min="0.5" step="0.5" style="width:70px;" disabled>
+          <span class="svc-date-pin">on:</span>
+          <input type="date" class="svc-date-input" id="f-svc-delivery-date" disabled title="Optional: pin to this date">
+          <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--color-text-secondary);white-space:nowrap;cursor:pointer;">
+            <input type="checkbox" id="f-svc-delivery-split" style="width:12px;height:12px;accent-color:var(--color-arroyo);" disabled>
+            Split around install
+          </label>
+          <select id="f-svc-delivery-depart" disabled style="font-size:11px;padding:3px 7px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-secondary);font-family:var(--font-mono);letter-spacing:.03em;">
+            <option value="any-weekday">Depart: any weekday</option>
+            <option value="mon-thu">Depart: Mon–Thu only</option>
+            <option value="no-restriction">Depart: no restriction</option>
+          </select>
+          <input type="text" class="svc-notes-input" id="f-svc-delivery-notes" placeholder="Notes…" disabled>
+          <input type="text" class="svc-notes-input" id="f-svc-delivery-shared" placeholder="🔗 Shared with project…" disabled title="Free-text note: which other project(s) this end service is shared with">
+        </div>
+      </div>
+      <div class="milestone-row" style="border-bottom:none;">
+        <div class="milestone-body" style="gap:10px;flex-wrap:wrap;">
+          <input type="checkbox" id="f-svc-install" style="width:14px;height:14px;flex-shrink:0;cursor:pointer;accent-color:var(--color-arroyo);">
+          <span class="milestone-label" style="min-width:140px;">Installation</span>
+          <input type="number" class="milestone-date-input" id="f-svc-install-hrs" placeholder="hrs" min="0.5" step="0.5" style="width:70px;" disabled>
+          <span class="svc-date-pin">on:</span>
+          <input type="date" class="svc-date-input" id="f-svc-install-date" disabled title="Optional: pin to this date">
+          <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--color-text-secondary);white-space:nowrap;cursor:pointer;">
+            <input type="checkbox" id="f-svc-install-singleday" style="width:12px;height:12px;accent-color:var(--color-arroyo);" disabled>
+            Single day (OT auto-approved)
+          </label>
+          <input type="text" class="svc-notes-input" id="f-svc-install-notes" placeholder="Notes…" disabled>
+          <input type="text" class="svc-notes-input" id="f-svc-install-shared" placeholder="🔗 Shared with project…" disabled title="Free-text note: which other project(s) this end service is shared with">
+        </div>
+      </div>
+    </div>
+    </div>
+    <div class="sec-label" style="margin-top:.75rem;">Milestones</div>
+    <div style="border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:4px 12px;margin-bottom:10px;">
+      <div class="milestone-row">
+        <div class="milestone-icon"><svg viewBox="0 0 12 12" fill="none"><rect x="1" y="5" width="10" height="6" rx="1" stroke="var(--color-mojave)" stroke-width="1.2"/><path d="M4 5V3.5a2 2 0 0 1 4 0V5" stroke="var(--color-mojave)" stroke-width="1.2" stroke-linecap="round"/></svg></div>
+        <div class="milestone-body">
+          <span class="milestone-label">Material arrival</span>
+          <input type="date" class="milestone-date-input" id="f-ms-material">
+          <span class="milestone-sub">Sets earliest start date for fabrication</span>
+        </div>
+      </div>
+      <div class="milestone-row">
+        <div class="milestone-icon"><svg viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="4.5" stroke="var(--color-farallon)" stroke-width="1.2"/><path d="M4 6l1.5 1.5L8 4" stroke="var(--color-farallon)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="milestone-body">
+          <span class="milestone-label">Pre-production complete</span>
+          <input type="date" class="milestone-date-input" id="f-ms-prepro">
+          <span class="milestone-sub">All assets ready — unlocks production start</span>
+        </div>
+      </div>
+    </div>
+    <div class="form-row" style="justify-content:flex-end;display:flex;gap:6px;">
+      <button class="btn" id="cancel-edit-btn" style="display:none;background:var(--color-background-secondary);border-color:var(--color-border-secondary);color:var(--color-text-primary);">Cancel</button>
+      <button class="btn" id="add-proj-btn">Add project</button>
+    </div>
+    <div class="err" id="proj-err" style="display:none;"></div>
+    <hr class="divider">
+    <div class="sec-label">Projects</div>
+    <div id="proj-list-wrap"><div class="empty-state">No projects yet.</div></div>
+  </div>
+
+  <!-- ── Setup Tab ─────────────────────────────────────────── -->
+  <div id="tab-setup" class="tab-panel">
+    <div class="sec-label">Crew &amp; weekly schedule</div>
+    <div style="font-size:11px;color:var(--color-text-tertiary);margin-bottom:10px;">
+      Edit names, roles, and weekly hours. Empty or 0 = day off. Use <em>Schedule exceptions</em> below for one-off changes (sick days, swaps).
+    </div>
+    <div id="crew-editor-wrap"></div>
+    <button class="btn" id="add-crew-btn" style="margin-top:6px;margin-bottom:1rem;">+ Add crew member</button>
+    <hr class="divider">
+
+    <div class="sec-label">Pool eligibility</div>
+    <div class="matrix-wrap" id="matrix-wrap"></div>
+    <div style="margin-top:6px;font-size:11px;color:var(--color-text-tertiary);">Click to cycle: empty → P (primary) → S (secondary) → empty. Defaults: Leads eligible for all pools; Assistants for Finishing and End Service only.</div>
+    <hr class="divider">
+
+    <div class="sec-label">Schedule exceptions</div>
+    <div class="form-row two">
+      <div class="field"><label>Employee</label><select id="exc-emp"></select></div>
+      <div class="field"><label>Date</label><input type="date" id="exc-date"></div>
+    </div>
+    <div class="form-row three">
+      <div class="field"><label>Type</label>
+        <select id="exc-type">
+          <option value="full">Full day off</option>
+          <option value="partial">Partial day (time off)</option>
+          <option value="workday">Work day (weekend / swap)</option>
+        </select>
+      </div>
+      <div class="field" id="exc-hrs-field" style="display:none;"><label id="exc-hrs-label">Hours lost</label><input type="number" id="exc-hrs" min="0.5" step="0.5" placeholder="e.g. 4"></div>
+      <div class="field" id="exc-reason-field"><label>Reason</label>
+        <select id="exc-reason">
+          <option value="sick">Sick</option>
+          <option value="doctor">Doctor / appointment</option>
+          <option value="early">Early departure</option>
+          <option value="weekend-swap">Weekend swap</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn" id="add-exc-btn" style="margin-bottom:1rem;">Add exception</button>
+    <div class="err" id="exc-err" style="display:none;"></div>
+    <div id="exc-list-wrap"><div style="font-size:13px;color:var(--color-text-tertiary);">No exceptions entered.</div></div>
+
+    <hr class="divider">
+    <div class="sec-label">Approved overtime</div>
+    <div style="font-size:11px;color:var(--color-text-tertiary);margin-bottom:10px;">
+      California OT reference — <strong style="color:var(--color-text-secondary);">1.5x</strong>: over 8 hrs/day or over 40 hrs/week &nbsp;·&nbsp;
+      <strong style="color:var(--color-text-secondary);">2x</strong>: over 12 hrs/day or 7th consecutive day (over 8 hrs)
+    </div>
+    <div class="form-row two">
+      <div class="field"><label>Employee</label><select id="ot-emp"></select></div>
+      <div class="field"><label>Max daily hours approved</label><input type="number" id="ot-maxhrs" min="8.5" max="16" step="0.5" placeholder="e.g. 10"></div>
+    </div>
+    <div class="form-row two">
+      <div class="field"><label>Start date</label><input type="date" id="ot-start"></div>
+      <div class="field"><label>End date</label><input type="date" id="ot-end"></div>
+    </div>
+    <div class="form-row" style="grid-template-columns:1fr;">
+      <div class="field"><label>Note (optional)</label><input type="text" id="ot-note" placeholder="e.g. Spring install push — Grant authorized"></div>
+    </div>
+    <button class="btn" id="add-ot-btn" style="margin-bottom:1rem;">Add approval</button>
+    <div class="err" id="ot-err" style="display:none;"></div>
+    <div id="ot-list-wrap"><div style="font-size:13px;color:var(--color-text-tertiary);">No overtime approvals on file.</div></div>
+
+    <hr class="divider">
+    <div style="font-size:11px;color:var(--color-text-tertiary);background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 12px;">
+      <strong style="color:var(--color-text-secondary);">Field overtime — installations</strong><br>
+      Per company policy, installation crews are pre-authorized to work beyond their scheduled hours as needed to complete an install. No approval entry required. This is noted on all installation phase cards.
+    </div>
+  </div>
+
+  <!-- ── Schedule Tab ───────────────────────────────────────── -->
+  <div id="tab-schedule" class="tab-panel">
+    <div id="sched-pills" style="margin-bottom:1rem;"></div>
+    <div id="sched-detail"><div class="empty-state">Add projects in the Projects tab, then return here to assign and schedule.</div></div>
+    <div id="sched-timeline"></div>
+    <div id="sched-conflicts"></div>
+  </div>
+
+  <!-- ── Visualize Tab ──────────────────────────────────────── -->
+  <div id="tab-visualize" class="tab-panel">
+    <div class="viz-toggle-bar">
+      <button class="viz-toggle-btn active" id="viz-gantt-btn">Gantt</button>
+      <button class="viz-toggle-btn" id="viz-cap-btn">Capacity</button>
+    </div>
+    <div class="viz-nav">
+      <button class="viz-nav-btn" id="viz-prev">← prev</button>
+      <span class="viz-nav-label" id="viz-range-label"></span>
+      <button class="viz-nav-btn" id="viz-today-btn">Today</button>
+      <button class="viz-nav-btn" id="viz-next">next →</button>
+    </div>
+    <div id="viz-gantt"></div>
+    <div id="viz-capacity" style="display:none;"></div>
+    <div id="viz-tooltip"></div>
+  </div>
+
+</div><!-- /.container -->
+
+<script>
+const TODAY=(()=>{const d=new Date();d.setHours(0,0,0,0);return d;})();
+
+// Crew schedules — keys of hoursByDay are the days each person works
+// (1=Mon … 5=Fri); the value is that day's hours cap. A day is a workday
+// iff it's a key here. Source: studio schedule (Carrie 9–5:30, Jesse
+// 7–6 M–Th, Angie variable 10/6/8/8 M–Th, Kirk 11:30–9:30 M–Th, Bryce
+// 6:30–9:30 M–Th, Grant 9–5:30 M–F, Mark 8–4:30 T+Th only, Libby 9–5:30 M–F).
+let CREW=[
+  {id:'carrie',name:'Carrie Pilch',     role:'Lead',      hoursByDay:{1:8, 2:8, 3:8, 4:8, 5:8}},
+  {id:'jesse', name:'Jesse Medina',     role:'Lead',      hoursByDay:{1:10,2:10,3:10,4:10}},
+  {id:'angie', name:'Angie Di Domenico',role:'Lead',      hoursByDay:{1:10,2:6, 3:8, 4:8}},
+  {id:'kirk',  name:'Kirk Kwiatkowski', role:'Lead',      hoursByDay:{1:8.5,2:8.5,3:8.5,4:8.5}},
+  {id:'bryce', name:'Bryce Gaspard',    role:'Assistant', hoursByDay:{1:3, 2:3, 3:3, 4:3}},
+  {id:'grant', name:'Grant Acker',      role:'Lead',      hoursByDay:{1:8, 2:8, 3:8, 4:8, 5:8}},
+  {id:'mark',  name:'Mark Guthrie',     role:'Assistant', hoursByDay:{2:8, 4:8}},
+  {id:'libby', name:'Libby Regan',      role:'Lead',      hoursByDay:{1:8, 2:8, 3:8, 4:8, 5:8}},
+];
+
+const POOLS=[
+  {id:'fab-lg',       label:'Fab — Leaded Glass', short:'LG Fab',   group:'fab'},
+  {id:'fab-mo',       label:'Fab — Mosaic',        short:'Mo Fab',   group:'fab'},
+  {id:'fin-lg',       label:'Fin — Leaded Glass',  short:'LG Fin',   group:'fin'},
+  {id:'fin-mo',       label:'Fin — Mosaic',         short:'Mo Fin',   group:'fin'},
+  {id:'end-install',  label:'Installation',         short:'Install',  group:'end'},
+  {id:'end-ship',     label:'Shipping & crating',   short:'Ship',     group:'end'},
+  {id:'end-delivery', label:'Delivery',             short:'Delivery', group:'end'},
+];
+
+const E_STATES=['','P','S'];
+let eligibility={};
+let projects=[],assignments={},phaseHours={},exceptions=[],committed={},schedResults={},activeId=null;
+let formDirty=false;   // true while the user is mid-edit in the project form (gates sync polling)
+
+// Default eligibility: Leads → all pools; Assistants → fin + end only
+function seedDefaultEligibility(){
+  eligibility={};
+  CREW.forEach(c=>{
+    eligibility[c.id]={};
+    POOLS.forEach(p=>{ eligibility[c.id][p.id]=p.group==='fab'?(c.role==='Lead'?'P':''):'P'; });
+  });
+}
+seedDefaultEligibility();
+
+// ── Helpers ────────────────────────────────────────────────────
+function isWD(p,d){return d.getDay() in (p.hoursByDay||{});}
+function dayHrs(p,day){return p.hoursByDay?.[day]||0;}
+function weeklyHrs(p){return Object.values(p.hoursByDay||{}).reduce((a,b)=>a+b,0);}
+function ds(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function dFromS(s){return new Date(s+'T12:00:00');}
+function fmt(d){return d.toLocaleDateString('en-US',{month:'short',day:'numeric'});}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function getMembers(poolId){return CREW.filter(c=>!!eligibility[c.id]?.[poolId]);}
+function getPhases(proj){
+  let phases=[];
+  if(proj.type==='leaded'||proj.type==='mosaic'){
+    const lbl=proj.type==='leaded'?'Leaded Glass':'Mosaic';
+    const fp=proj.type==='leaded'?'fab-lg':'fab-mo', np=proj.type==='leaded'?'fin-lg':'fin-mo';
+    phases=[
+      {key:'fab',label:`Fabrication — ${lbl}`,poolId:fp,dotCls:'dot-fab',barCls:'bar-fab'},
+      {key:'fin',label:`Finishing — ${lbl}`,  poolId:np,dotCls:'dot-fin',barCls:'bar-fin'},
+    ];
+  } else if(proj.type==='mirror'){
+    phases=[{key:'fab',label:'Fabrication — Mirror',poolId:'fab-lg',dotCls:'dot-ph',barCls:'bar-fab',tbd:true}];
+  } else if(proj.type==='crating')    {phases=[{key:'svc',label:'Crating',            poolId:'end-ship',    dotCls:'dot-end',barCls:'bar-end'}];}
+  else if(proj.type==='installation') {phases=[{key:'svc',label:'Installation',        poolId:'end-install', dotCls:'dot-end',barCls:'bar-end'}];}
+  else if(proj.type==='delivery')     {phases=[{key:'svc',label:'Delivery',            poolId:'end-delivery',dotCls:'dot-end',barCls:'bar-end'}];}
+  // Append attached end services. Sequence: Ship → Delivery → Install
+  // Special case: if delivery has split=true AND install exists, sequence is:
+  // Ship → Delivery-out → Install → Delivery-back
+  const svcMap=Object.fromEntries((proj.endServices||[]).map(s=>[s.id,s]));
+  const shipSvc=svcMap['ship'], deliverySvc=svcMap['delivery'], installSvc=svcMap['install'];
+  if(shipSvc) phases.push({key:'svc-ship',label:'Shipping & crating',poolId:'end-ship',dotCls:'dot-end',barCls:'bar-end',svcHrs:shipSvc.hours,notes:shipSvc.notes||'',isSvc:true,elapsed:true,scheduledDate:shipSvc.scheduledDate||null,sharedWith:shipSvc.sharedWith||''});
+  if(deliverySvc&&deliverySvc.split&&installSvc){
+    const hOut=Math.ceil(deliverySvc.hours/2), hBack=Math.floor(deliverySvc.hours/2);
+    // For the bundle, install's scheduledDate wins if set; otherwise delivery's.
+    const bundleDate=installSvc.scheduledDate||deliverySvc.scheduledDate||null;
+    // Combine sharedWith notes from both delivery and install services
+    const bundleShared=[deliverySvc.sharedWith,installSvc.sharedWith].filter(Boolean).join(' · ');
+    if(hOut>0)  phases.push({key:'svc-delivery-out', label:'Delivery — out',  poolId:'end-delivery',dotCls:'dot-end',barCls:'bar-end',svcHrs:hOut,  notes:deliverySvc.notes||'',isSvc:true,depart:deliverySvc.depart||'any-weekday',autoSplit:true,elapsed:true,scheduledDate:bundleDate,sharedWith:bundleShared});
+    phases.push({key:'svc-install',label:'Installation',poolId:'end-install',dotCls:'dot-end',barCls:'bar-end',svcHrs:installSvc.hours,notes:installSvc.notes||'',isSvc:true,sameDay:true,singleDay:!!installSvc.singleDay,scheduledDate:bundleDate,sharedWith:bundleShared});
+    if(hBack>0) phases.push({key:'svc-delivery-back',label:'Delivery — back', poolId:'end-delivery',dotCls:'dot-end',barCls:'bar-end',svcHrs:hBack, notes:deliverySvc.notes||'',isSvc:true,autoSplit:true,sameDay:true,elapsed:true,scheduledDate:bundleDate,sharedWith:bundleShared});
+  } else {
+    if(deliverySvc) phases.push({key:'svc-delivery',label:'Delivery',    poolId:'end-delivery',dotCls:'dot-end',barCls:'bar-end',svcHrs:deliverySvc.hours,notes:deliverySvc.notes||'',isSvc:true,depart:deliverySvc.depart||'any-weekday',elapsed:true,scheduledDate:deliverySvc.scheduledDate||null,sharedWith:deliverySvc.sharedWith||''});
+    if(installSvc)  phases.push({key:'svc-install', label:'Installation',poolId:'end-install', dotCls:'dot-end',barCls:'bar-end',svcHrs:installSvc.hours, notes:installSvc.notes||'',isSvc:true,singleDay:!!installSvc.singleDay,scheduledDate:installSvc.scheduledDate||null,sharedWith:installSvc.sharedWith||''});
+  }
+  return phases;
+}
+function defaultHrs(proj){
+  const base={};
+  if(proj.type==='leaded'||proj.type==='mosaic'){const f=Math.round(proj.build*.85);base.fab=f;base.fin=proj.build-f;}
+  else if(proj.type==='mirror'){base.fab=proj.build;}
+  else{base.svc=proj.build;}
+  // End services — handle delivery split
+  const svcMap=Object.fromEntries((proj.endServices||[]).map(s=>[s.id,s]));
+  if(svcMap['ship'])    base['svc-ship']=svcMap['ship'].hours;
+  if(svcMap['install']) base['svc-install']=svcMap['install'].hours;
+  const d=svcMap['delivery'];
+  if(d){
+    if(d.split&&svcMap['install']){base['svc-delivery-out']=Math.ceil(d.hours/2);base['svc-delivery-back']=Math.floor(d.hours/2);}
+    else{base['svc-delivery']=d.hours;}
+  }
+  return base;
+}
+const TYPE_LABELS={leaded:'Leaded Glass',mosaic:'Mosaic',mirror:'Mirror',crating:'Crating',installation:'Installation',delivery:'Delivery'};
+function typeBadgeCls(type){
+  if(type==='leaded')return'badge-lg';
+  if(type==='mosaic')return'badge-mo';
+  if(type==='mirror')return'badge-mi';
+  return'badge-svc';
+}
+
+// ── Schedule Engine ────────────────────────────────────────────
+function getAvail(person,d){
+  const s=ds(d);
+  const exc=exceptions.find(e=>e.empId===person.id&&e.date===s);
+  // Work-day override: treat a non-work-day as available
+  if(exc?.type==='workday') {
+    const fallback=Math.max(0,...Object.values(person.hoursByDay||{0:0}));
+    const base=exc.hoursAvail||fallback;
+    return Math.max(0,base-(committed[person.id]?.[s]||0));
+  }
+  if(!isWD(person,d))return 0;
+  // Approved overtime: use higher daily ceiling if in an approved window
+  const ot=otApprovals.find(o=>o.empId===person.id&&s>=o.start&&s<=o.end);
+  const dailyCap=ot?ot.maxHrs:dayHrs(person,d.getDay());
+  const base=exc?.type==='full'?0:exc?.type==='partial'?Math.max(0,dailyCap-(exc.hoursLost||0)):dailyCap;
+  return Math.max(0,base-(committed[person.id]?.[s]||0));
+}
+function addComm(person,d,hrs){
+  const s=ds(d);if(!committed[person.id])committed[person.id]={};
+  committed[person.id][s]=(committed[person.id][s]||0)+hrs;
+}
+function addPoolComm(members,d,total){
+  const avails=members.map(p=>getAvail(p,d)),sum=avails.reduce((a,b)=>a+b,0);
+  if(sum<=0)return;
+  members.forEach((p,i)=>{if(avails[i]>0)addComm(p,d,(avails[i]/sum)*total);});
+}
+function isValidStartDay(d, depart){
+  const day=d.getDay(); // 0=Sun,1=Mon,...,6=Sat
+  if(depart==='no-restriction') return true;
+  if(depart==='mon-thu') return day>=1&&day<=4;
+  // 'any-weekday' (default)
+  return day>=1&&day<=5;
+}
+// Schedule a single phase. Walks forward from afterDate to find a day with
+// availability (and a valid departure day if `depart` is set), then either
+// commits all hours on that one day (forceSingleDay) or chunks across days.
+// Returns {start, end, commitDays:[]} — commitDays lists the actual dates
+// where this phase committed hours (used for per-day Gantt rendering).
+function schedPhase(hours,assignees,isPool,afterDate,depart,sameDay,forceSingleDay){
+  const sc=new Date(afterDate);
+  if(!sameDay)sc.setDate(sc.getDate()+1);
+  const d=new Date(sc);let t=0;
+  while(t<365){
+    const a=isPool?assignees.reduce((s,p)=>s+getAvail(p,d),0):getAvail(assignees[0],d);
+    if(a>0&&(!depart||isValidStartDay(d,depart)))break;
+    d.setDate(d.getDate()+1);t++;
+  }
+  const start=new Date(d);
+  const commitDays=[];
+  if(forceSingleDay){
+    // Single-day commit: ignore the daily cap (e.g. install with OT pre-approved)
+    if(isPool)assignees.forEach(p=>addComm(p,d,hours/assignees.length));
+    else addComm(assignees[0],d,hours);
+    commitDays.push(ds(d));
+    return{start,end:new Date(d),commitDays};
+  }
+  let rem=hours;t=0;
+  while(rem>0&&t<2000){
+    const a=isPool?assignees.reduce((s,p)=>s+getAvail(p,d),0):getAvail(assignees[0],d);
+    if(a>0){
+      const used=Math.min(a,rem);rem-=used;
+      isPool?addPoolComm(assignees,d,used):addComm(assignees[0],d,used);
+      commitDays.push(ds(d));
+    }
+    if(rem>0){d.setDate(d.getDate()+1);t++;}
+  }
+  return{start,end:new Date(d),commitDays};
+}
+function rebuildSchedule(){
+  committed={};schedResults={};
+  // Projects schedule CONCURRENTLY. They share crew calendars (committed[]),
+  // so when two projects compete for the same person on the same day, the
+  // higher-priority project (earlier in the projects[] array) gets first
+  // claim and the lower-priority one slides forward through getAvail. They
+  // do NOT block each other end-to-end — different projects with different
+  // crews will run in parallel.
+  projects.forEach(proj=>{
+    const phases=getPhases(proj),asgns=assignments[proj.id]||{},res={};
+    const defaults=defaultHrs(proj); // always fresh
+    const floatDays=proj.floatDays||0,floatPos=proj.floatPos||'before';
+    const floatBefore=floatPos==='before'?floatDays:floatPos==='split'?Math.ceil(floatDays/2):0;
+    const floatAfter =floatPos==='after' ?floatDays:floatPos==='split'?Math.floor(floatDays/2):0;
+    // Float-before: calendar-day buffer before any work starts — a real-world
+    // cushion in case prepro slips, materials run late, etc.
+    // Float-after: calendar-day buffer between the last build phase (fab/fin)
+    // and the first end-service phase (ship/delivery/install). Reserved time
+    // so a fab overrun doesn't bulldoze the install commitment.
+    let projFloorDate=new Date(TODAY);projFloorDate.setDate(projFloorDate.getDate()-1);
+    if(floatBefore>0)projFloorDate.setDate(projFloorDate.getDate()+floatBefore);
+    const ms=proj.milestones||{};
+    if(ms.materialArrival){const d=dFromS(ms.materialArrival);if(d>projFloorDate)projFloorDate=new Date(d);}
+    if(ms.preproComplete) {const d=dFromS(ms.preproComplete); if(d>projFloorDate)projFloorDate=new Date(d);}
+    let prevEnd=new Date(projFloorDate);
+    let projEnd=new Date(projFloorDate);
+    let floatAfterApplied=false;
+
+    // The atomic delivery bundle (delivery-out → install → delivery-back) is
+    // triggered in-line when iteration reaches svc-delivery-out, so the bundle
+    // chronologically lands AFTER fab/fin/ship (which appear earlier in phases).
+    const BKEYS=['svc-delivery-out','svc-install','svc-delivery-back'];
+    const bPhases=BKEYS.map(k=>phases.find(p=>p.key===k));
+    const bundleEligible=bPhases.every(Boolean);
+    const crewById=id=>CREW.find(c=>c.id===id);
+
+    phases.forEach(ph=>{
+      if(res[ph.key]!==undefined)return;
+
+      // Float-after buffer — applied once, when crossing from build phases
+      // (fab/fin) to the first end-service phase. Pushes prevEnd forward by
+      // floatAfter calendar days so no work commits during the buffer.
+      if(!floatAfterApplied&&ph.isSvc&&floatAfter>0){
+        const buf=new Date(prevEnd);buf.setDate(buf.getDate()+floatAfter);
+        prevEnd=buf;
+        if(buf>projEnd)projEnd=buf;
+        floatAfterApplied=true;
+      }
+
+      // ── Atomic delivery bundle ───────────────────────────────
+      if(bundleEligible&&ph.key==='svc-delivery-out'){
+        const bAsgns=BKEYS.map(k=>normalizeAsgns(asgns[k]).filter(a=>a&&(a.type==='named'||a.type==='pool')));
+        const bHrs=BKEYS.map(k=>(phaseHours[proj.id]?.[k])??defaults[k]??0);
+        const bReady=bAsgns.every((list,i)=>list.length>0&&bHrs[i]>0);
+        if(bReady){
+          // Build day-fit requirements:
+          //   need[empId]    = hours that count against the daily cap
+          //   worksFor[set]  = empIds who must be on shift that day
+          //   poolReqs[]     = non-elapsed pool aggregates {members,hrs,ignoreCap}
+          const need={},worksFor=new Set(),poolReqs=[];
+          bAsgns.forEach((aList,bi)=>{
+            const phB=bPhases[bi];
+            const ignoreCap=phB.key==='svc-install'&&!!phB.singleDay;
+            aList.forEach(a=>{
+              if(a.type==='named'){
+                if(!a.empId)return;
+                const hrs=phB.elapsed?bHrs[bi]:(a.hours||0);
+                if(!hrs)return;
+                worksFor.add(a.empId);
+                if(!ignoreCap)need[a.empId]=(need[a.empId]||0)+hrs;
+              } else if(a.type==='pool'){
+                const members=getMembers(phB.poolId);
+                if(!members.length)return;
+                if(phB.elapsed){
+                  // Each pool member commits the full duration independently
+                  members.forEach(m=>{
+                    worksFor.add(m.id);
+                    if(!ignoreCap)need[m.id]=(need[m.id]||0)+bHrs[bi];
+                  });
+                } else {
+                  poolReqs.push({members,hrs:bHrs[bi],ignoreCap});
+                  if(!ignoreCap)members.forEach(m=>worksFor.add(m.id));
+                }
+              }
+            });
+          });
+
+          const depart=bPhases[0].depart||'any-weekday';
+          const start0=new Date(prevEnd);start0.setDate(start0.getDate()+1);
+
+          let bundleDay=null;
+          // If user pinned a scheduled date for the bundle, honor it directly
+          // (skipping the depart/availability search). Conflicts will surface
+          // in the conflict checker.
+          const pinnedDate=bPhases[0].scheduledDate||bPhases[1].scheduledDate||bPhases[2].scheduledDate;
+          if(pinnedDate){
+            bundleDay=dFromS(pinnedDate);
+          } else {
+            // Primary search: depart-valid AND every cap requirement satisfied
+            const d=new Date(start0);let t=0;
+            while(t<365){
+              if(isValidStartDay(d,depart)){
+                const namedOk=Object.entries(need).every(([id,h])=>{
+                  const p=crewById(id);return p&&getAvail(p,d)>=h;
+                });
+                const worksOk=[...worksFor].every(id=>{
+                  const p=crewById(id);return p&&getAvail(p,d)>0;
+                });
+                const poolOk=poolReqs.every(pr=>{
+                  if(pr.ignoreCap)return pr.members.some(m=>getAvail(m,d)>0);
+                  return pr.members.reduce((s,m)=>s+getAvail(m,d),0)>=pr.hrs;
+                });
+                if(namedOk&&worksOk&&poolOk){bundleDay=new Date(d);break;}
+              }
+              d.setDate(d.getDate()+1);t++;
+            }
+            // Fallback: first depart-valid day everyone in worksFor is on shift
+            // (capacity may be exceeded; the calendar will surface the overrun).
+            if(!bundleDay){
+              const d2=new Date(start0);let t2=0;
+              while(t2<365){
+                if(isValidStartDay(d2,depart)){
+                  const allWork=[...worksFor].every(id=>{
+                    const p=crewById(id);return p&&isWD(p,d2);
+                  });
+                  if(allWork){bundleDay=new Date(d2);break;}
+                }
+                d2.setDate(d2.getDate()+1);t2++;
+              }
+            }
+            if(!bundleDay)bundleDay=new Date(start0); // last-resort
+          }
+
+          // Commit hours and record results for all three keys on bundleDay
+          const bundleDayStr=ds(bundleDay);
+          BKEYS.forEach((k,bi)=>{
+            const phB=bPhases[bi];
+            const aList=bAsgns[bi];
+            const hrs=bHrs[bi];
+            const asgnRes=[];
+            aList.forEach(a=>{
+              if(a.type==='named'){
+                const p=crewById(a.empId);if(!p)return;
+                const hrsEach=phB.elapsed?hrs:(a.hours||0);
+                if(!hrsEach)return;
+                addComm(p,bundleDay,hrsEach);
+                asgnRes.push({...a,person:p,isPool:false,hours:hrsEach,
+                  start:new Date(bundleDay),end:new Date(bundleDay),commitDays:[bundleDayStr]});
+              } else if(a.type==='pool'){
+                const members=getMembers(phB.poolId);if(!members.length)return;
+                if(phB.elapsed){
+                  // Each member commits full hours independently
+                  members.forEach(m=>addComm(m,bundleDay,hrs));
+                } else {
+                  addPoolComm(members,bundleDay,hrs);
+                }
+                asgnRes.push({...a,person:null,isPool:true,poolCount:members.length,
+                  hours:hrs,start:new Date(bundleDay),end:new Date(bundleDay),commitDays:[bundleDayStr]});
+              }
+            });
+            res[k]={start:new Date(bundleDay),end:new Date(bundleDay),assignees:asgnRes,
+              isPool:asgnRes.length===1?asgnRes[0].isPool:false,
+              person:asgnRes.length===1?asgnRes[0].person:null,
+              poolCount:asgnRes.length===1?asgnRes[0].poolCount:null,
+              multi:asgnRes.length>1,mode:'concurrent',singleDay:phB.singleDay};
+          });
+          prevEnd=new Date(bundleDay);
+          if(bundleDay>projEnd)projEnd=new Date(bundleDay);
+          return; // bundle handled — install & delivery-back are now in res
+        }
+        // bundle not ready — fall through and schedule delivery-out per-phase
+      }
+
+      // ── Regular per-phase scheduling ─────────────────────────
+      const asgnList=normalizeAsgns(asgns[ph.key]);
+      const totalHrs=(phaseHours[proj.id]?.[ph.key])||defaults[ph.key];
+      if(!asgnList.length||!totalHrs){res[ph.key]=null;return;}
+      const mode=(ph.isSvc)?'concurrent':(asgns[ph.key+'-mode']||'concurrent');
+      // If this phase has a user-pinned date, commit straight to that date.
+      // Conflicts will be flagged in the conflict checker.
+      const pinnedDate=ph.scheduledDate?dFromS(ph.scheduledDate):null;
+      let phStart=null,phEnd=null;
+      const asgnRes=[];
+      if(pinnedDate){
+        const pinnedStr=ds(pinnedDate);
+        asgnList.forEach(asgn=>{
+          if(asgn.type==='pool'){
+            const members=getMembers(ph.poolId);if(!members.length)return;
+            const hrs=ph.elapsed?totalHrs:(asgn.hours||0);
+            if(!hrs)return;
+            if(ph.elapsed) members.forEach(m=>addComm(m,pinnedDate,hrs));
+            else addPoolComm(members,pinnedDate,hrs);
+            asgnRes.push({...asgn,person:null,isPool:true,poolCount:members.length,hours:hrs,start:new Date(pinnedDate),end:new Date(pinnedDate),commitDays:[pinnedStr]});
+          } else {
+            const person=CREW.find(c=>c.id===asgn.empId);if(!person)return;
+            const hrs=ph.elapsed?totalHrs:(asgn.hours||0);
+            if(!hrs)return;
+            addComm(person,pinnedDate,hrs);
+            asgnRes.push({...asgn,person,isPool:false,hours:hrs,start:new Date(pinnedDate),end:new Date(pinnedDate),commitDays:[pinnedStr]});
+          }
+        });
+        if(asgnRes.length){phStart=new Date(pinnedDate);phEnd=new Date(pinnedDate);}
+      } else if(ph.elapsed){
+        // Travel: every assignee on this phase travels together, so all named
+        // people land on ONE common day. The day must be depart-valid AND every
+        // named person + (any pool member, if pool) must have avail there.
+        const namedPeople=[];
+        let poolMembers=null;
+        asgnList.forEach(asgn=>{
+          if(asgn.type==='pool'){if(!poolMembers)poolMembers=getMembers(ph.poolId);}
+          else{const p=CREW.find(c=>c.id===asgn.empId);if(p)namedPeople.push(p);}
+        });
+        const sc=new Date(prevEnd);sc.setDate(sc.getDate()+1);
+        const d=new Date(sc);let t=0;
+        while(t<365){
+          const namedOk=namedPeople.every(p=>getAvail(p,d)>0);
+          const poolOk=!poolMembers||poolMembers.some(m=>getAvail(m,d)>0);
+          if(namedOk&&poolOk&&(!ph.depart||isValidStartDay(d,ph.depart)))break;
+          d.setDate(d.getDate()+1);t++;
+        }
+        const commonDay=new Date(d);
+        const commonStr=ds(commonDay);
+        asgnList.forEach(asgn=>{
+          if(asgn.type==='pool'){
+            const members=poolMembers||getMembers(ph.poolId);if(!members.length)return;
+            members.forEach(m=>addComm(m,commonDay,totalHrs));
+            asgnRes.push({...asgn,person:null,isPool:true,poolCount:members.length,hours:totalHrs,start:new Date(commonDay),end:new Date(commonDay),commitDays:[commonStr]});
+          } else {
+            const person=CREW.find(c=>c.id===asgn.empId);if(!person)return;
+            addComm(person,commonDay,totalHrs);
+            asgnRes.push({...asgn,person,isPool:false,hours:totalHrs,start:new Date(commonDay),end:new Date(commonDay),commitDays:[commonStr]});
+          }
+        });
+        if(asgnRes.length){phStart=new Date(commonDay);phEnd=new Date(commonDay);}
+      } else {
+        const seqMode=mode==='sequential';
+        let seqPrev=new Date(prevEnd);
+        asgnList.forEach(asgn=>{
+          if(!asgn.hours||asgn.hours<=0)return;
+          let assignees,isPool;
+          if(asgn.type==='pool'){assignees=getMembers(ph.poolId);isPool=true;}
+          else{const p=CREW.find(c=>c.id===asgn.empId);if(!p)return;assignees=[p];isPool=false;}
+          if(!assignees.length)return;
+          const base=seqMode?seqPrev:prevEnd;
+          const r=schedPhase(asgn.hours,assignees,isPool,base,ph.depart||null,false,ph.singleDay||false);
+          asgnRes.push({...asgn,person:!isPool?assignees[0]:null,poolCount:isPool?assignees.length:null,isPool,start:r.start,end:r.end,commitDays:r.commitDays||[]});
+          if(!phStart||r.start<phStart)phStart=r.start;
+          if(!phEnd||r.end>phEnd)phEnd=r.end;
+          if(seqMode)seqPrev=r.end;
+        });
+      }
+      if(!asgnRes.length){res[ph.key]=null;return;}
+      res[ph.key]={start:phStart,end:phEnd,assignees:asgnRes,
+        isPool:asgnRes.length===1?asgnRes[0].isPool:false,
+        person:asgnRes.length===1?asgnRes[0].person:null,
+        poolCount:asgnRes.length===1?asgnRes[0].poolCount:null,
+        multi:asgnRes.length>1,mode,singleDay:ph.singleDay};
+      prevEnd=phEnd;
+      if(phEnd>projEnd)projEnd=phEnd;
+    });
+    schedResults[proj.id]=res;
+    // No globalPrevEnd update: projects don't gate each other.
+  });
+}
+// Normalize old string format or new array format
+function normalizeAsgns(val){
+  if(!val)return[];
+  if(Array.isArray(val))return val;
+  if(val==='pool')return[];  // legacy pool without hours, treat as unset
+  if(typeof val==='string'&&val.startsWith('named:')){
+    // legacy: single named person. hours = 0 means use total (handled in old renderSchedDetail, skip here)
+    return[];
+  }
+  return[];
+}
+function uid(){return Math.random().toString(36).slice(2,8);}
+function wdCount(person,start,end){
+  let n=0;const d=new Date(start);while(d<=end){if(isWD(person,d))n++;d.setDate(d.getDate()+1);}return n;
+}
+
+// ── Tab Navigation ─────────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click',function(){
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+    this.classList.add('active');
+    document.getElementById('tab-'+this.dataset.tab).classList.add('active');
+    if(this.dataset.tab==='schedule')renderScheduleTab();
+    if(this.dataset.tab==='visualize')renderVizTab();
+  });
+});
+
+// ── Visualize Layer ────────────────────────────────────────────
+let vizView='gantt';
+let vizStart=(()=>{const d=new Date(TODAY);const day=d.getDay();d.setDate(d.getDate()-(day===0?6:day-1));return d;})();
+const VIZ_DAYS=42;
+const DAY_W=22;
+const LABEL_W=130;
+
+function addDays(d,n){const r=new Date(d);r.setDate(r.getDate()+n);return r;}
+function vizDayIdx(d){return Math.round((d.getTime()-vizStart.getTime())/86400000);}
+
+document.getElementById('viz-gantt-btn').addEventListener('click',()=>{
+  vizView='gantt';
+  document.getElementById('viz-gantt-btn').classList.add('active');
+  document.getElementById('viz-cap-btn').classList.remove('active');
+  document.getElementById('viz-gantt').style.display='';
+  document.getElementById('viz-capacity').style.display='none';
+  renderVizTab();
+});
+document.getElementById('viz-cap-btn').addEventListener('click',()=>{
+  vizView='capacity';
+  document.getElementById('viz-cap-btn').classList.add('active');
+  document.getElementById('viz-gantt-btn').classList.remove('active');
+  document.getElementById('viz-gantt').style.display='none';
+  document.getElementById('viz-capacity').style.display='';
+  renderVizTab();
+});
+document.getElementById('viz-prev').addEventListener('click',()=>{vizStart=addDays(vizStart,-7);renderVizTab();});
+document.getElementById('viz-next').addEventListener('click',()=>{vizStart=addDays(vizStart,7);renderVizTab();});
+document.getElementById('viz-today-btn').addEventListener('click',()=>{
+  const d=new Date(TODAY);const day=d.getDay();d.setDate(d.getDate()-(day===0?6:day-1));
+  vizStart=d;renderVizTab();
+});
+
+function buildDateHeader(){
+  const days=[];
+  for(let i=0;i<VIZ_DAYS;i++)days.push(addDays(vizStart,i));
+  // Month spans
+  const monthSpans=[];let cur=null,count=0,startIdx=0;
+  days.forEach((d,i)=>{
+    const m=d.toLocaleDateString('en-US',{month:'short'});
+    if(m!==cur){
+      if(cur){const yr=days[startIdx].getFullYear()!==TODAY.getFullYear()?` '${String(days[startIdx].getFullYear()).slice(2)}`:'';monthSpans.push({label:cur+yr,count});}
+      cur=m;count=1;startIdx=i;
+    }else count++;
+  });
+  if(cur){const yr=days[startIdx].getFullYear()!==TODAY.getFullYear()?` '${String(days[startIdx].getFullYear()).slice(2)}`:'';monthSpans.push({label:cur+yr,count});}
+  const monthRow=monthSpans.map(s=>`<div class="viz-month-hdr" style="width:${s.count*DAY_W}px">${s.label}</div>`).join('');
+  const todayS=ds(TODAY);
+  const dayRow=days.map(d=>{
+    const isToday=ds(d)===todayS;
+    const isWknd=d.getDay()===0||d.getDay()===6;
+    return`<div class="viz-day-hdr${isToday?' viz-today-hdr':''}${isWknd?' viz-wknd-hdr':''}" style="width:${DAY_W}px">${d.getDate()}</div>`;
+  }).join('');
+  return{monthRow,dayRow,days};
+}
+
+function renderVizTab(){
+  rebuildSchedule();
+  const end=addDays(vizStart,VIZ_DAYS-1);
+  document.getElementById('viz-range-label').textContent=
+    vizStart.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' – '+
+    end.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  if(vizView==='gantt')renderGantt();
+  else renderCapacity();
+}
+
+function renderGantt(){
+  const wrap=document.getElementById('viz-gantt');
+  const hasAny=projects.some(p=>getPhases(p).some(ph=>schedResults[p.id]?.[ph.key]));
+  if(!projects.length||!hasAny){
+    wrap.innerHTML='<div class="empty-state" style="padding:2rem;">Add projects and assign phases in the Schedule tab to see the Gantt chart.</div>';return;
+  }
+  const{monthRow,dayRow}=buildDateHeader();
+  const totalW=VIZ_DAYS*DAY_W;
+  const todayIdx=vizDayIdx(TODAY);
+  const todayLineHTML=todayIdx>=0&&todayIdx<VIZ_DAYS?`<div class="viz-today-line" style="left:${todayIdx*DAY_W+DAY_W/2-1}px;top:0;height:100%;"></div>`:'';
+  const BAR_H=18,BAR_GAP=4,ROW_PAD=6;
+
+  let html=`<div class="viz-grid-wrap"><div class="viz-grid" style="min-width:${totalW+LABEL_W}px">`;
+  html+=`<div class="viz-row viz-header-row" style="height:20px;">
+    <div class="viz-label viz-header-label" style="height:20px;"></div>
+    <div class="viz-days-area" style="width:${totalW}px;height:20px;overflow:hidden;">${monthRow}</div>
+  </div>`;
+  html+=`<div class="viz-row viz-day-row">
+    <div class="viz-label viz-header-label" style="font-size:10px;color:var(--color-text-tertiary);height:26px;">Project</div>
+    <div class="viz-days-area" style="width:${totalW}px;">${dayRow}</div>
+  </div>`;
+
+  // Build a map: { empId -> Set<dateStr> } of every day each crew member is
+  // committed to an end-service phase across ALL projects. This drives the
+  // cross-hatched "pulled to end service" overlay on build bars: if a fab
+  // person also has a delivery/install today on any project, the build bar
+  // shows that day as paused (hatched).
+  const endServiceDays={};
+  projects.forEach(p=>{
+    const phs=getPhases(p);
+    const sr_=schedResults[p.id]||{};
+    phs.forEach(ph=>{
+      if(!ph.isSvc)return;
+      const r=sr_[ph.key];if(!r)return;
+      (r.assignees||[]).forEach(a=>{
+        const days=a.commitDays||[ds(r.start)];
+        let ids=[];
+        if(a.type==='named'&&a.empId)ids=[a.empId];
+        else if(a.isPool&&ph.poolId)ids=getMembers(ph.poolId).map(m=>m.id);
+        ids.forEach(empId=>{
+          if(!endServiceDays[empId])endServiceDays[empId]=new Set();
+          days.forEach(d=>endServiceDays[empId].add(d));
+        });
+      });
+    });
+  });
+
+  projects.forEach(proj=>{
+    const phases=getPhases(proj);
+    const sr=schedResults[proj.id]||{};
+    const corePhases=phases.filter(ph=>!ph.isSvc&&sr[ph.key]);
+    const svcPhases=phases.filter(ph=>ph.isSvc&&sr[ph.key]);
+    if(!corePhases.length&&!svcPhases.length)return;
+    const allScheduled=[...corePhases,...svcPhases];
+
+    // Float bars (relative to first/last scheduled phase overall)
+    const fDays=proj.floatDays||0, fPos=proj.floatPos||'before';
+    const fBefore=fPos==='before'?fDays:fPos==='split'?Math.ceil(fDays/2):0;
+    const fAfter =fPos==='after' ?fDays:fPos==='split'?Math.floor(fDays/2):0;
+    const firstPh=allScheduled[0], lastPh=allScheduled[allScheduled.length-1];
+    const lastBuildPh=corePhases[corePhases.length-1];
+    const firstSvcPh=svcPhases[0];
+
+    // Helper: render bars for a set of phases into a row of given height.
+    // RULE:
+    //   - End-service phases (svc-*) → always solid; no overlays. End-service
+    //     commitments are hard appointments, not pause-able.
+    //   - Build phases (fab/fin) → solid where actively committed THIS day;
+    //     cross-hatched where the assignee is committed to an end-service on
+    //     ANOTHER project today (the "pulled to end service" indicator);
+    //     light/off on weekends or other non-committed gap days.
+    function renderBars(phasesForRow, rowH){
+      let bars='';
+      phasesForRow.forEach(ph=>{
+        const r=sr[ph.key];
+        const asgnList=r.assignees||[{...r,hours:phaseHours[proj.id]?.[ph.key]}];
+        asgnList.forEach((asgn,lane)=>{
+          const si=vizDayIdx(asgn.start),ei=vizDayIdx(asgn.end);
+          const rawL=si*DAY_W,rawW=(ei-si+1)*DAY_W;
+          const cL=Math.max(0,rawL),cR=Math.min(totalW,rawL+rawW);
+          if(cR<=0||cL>=totalW)return;
+          const top=ROW_PAD+lane*(BAR_H+BAR_GAP);
+          const name=asgn.isPool?`Pool (${asgn.poolCount})`:asgn.person?.name.split(' ')[0]||'';
+          const hrsLabel=asgnList.length>1?` · ${asgn.hours}h`:'';
+          const shortPhase=ph.label.replace(/^(Fabrication|Finishing) — /,'');
+
+          let cellOverlay='';
+          // Only build phases get the per-day overlay treatment.
+          if(!ph.isSvc){
+            const commitSet=new Set(asgn.commitDays||[]);
+            const checkPersons=asgn.isPool?getMembers(ph.poolId):(asgn.person?[asgn.person]:[]);
+            for(let dayIdx=si;dayIdx<=ei;dayIdx++){
+              const cellL=dayIdx*DAY_W;
+              if(cellL+DAY_W<=0||cellL>=totalW)continue;
+              const cellDate=addDays(vizStart,dayIdx);
+              const cellStr=ds(cellDate);
+              const wasCommitted=commitSet.has(cellStr);
+              if(wasCommitted)continue; // active day — leave bar solid
+              // Pulled to end-service somewhere?
+              const onEndService=checkPersons.some(p=>endServiceDays[p.id]?.has(cellStr));
+              const isAnyWorkday=checkPersons.some(p=>isWD(p,cellDate));
+              const cls=onEndService?'day-paused':(isAnyWorkday?'day-off':'day-off');
+              const visL=Math.max(0,cellL),visR=Math.min(totalW,cellL+DAY_W);
+              cellOverlay+=`<div class="gantt-day-cell ${cls}" style="left:${visL-cL}px;width:${visR-visL}px;top:0;height:${BAR_H}px;"></div>`;
+            }
+          }
+
+          bars+=`<div class="gantt-bar ${ph.barCls}" style="left:${cL}px;width:${cR-cL}px;top:${top}px;height:${BAR_H}px;"
+            data-proj="${proj.id}" data-phase="${ph.key}" data-lane="${lane}">
+            ${cellOverlay}
+            <span class="gantt-bar-label">${shortPhase} · ${esc(name)}${hrsLabel}</span>
+          </div>`;
+        });
+      });
+      return bars;
+    }
+
+    // ── Core project row ──
+    const coreMaxLanes=corePhases.length?Math.max(1,...corePhases.map(ph=>(sr[ph.key].assignees||[sr[ph.key]]).length)):1;
+    const coreRowH=ROW_PAD*2+coreMaxLanes*(BAR_H+BAR_GAP)-BAR_GAP;
+    let coreBars=renderBars(corePhases,coreRowH);
+    // Float before — band sits before the first scheduled phase
+    if(firstPh&&fBefore>0){
+      const fEnd=new Date(sr[firstPh.key].start);fEnd.setDate(fEnd.getDate()-1);
+      const fStart=new Date(fEnd);fStart.setDate(fStart.getDate()-fBefore+1);
+      const fL=Math.max(0,vizDayIdx(fStart)*DAY_W),fR=Math.min(totalW,(vizDayIdx(fEnd)+1)*DAY_W);
+      if(fR>fL&&fR>0&&fL<totalW){
+        const showLabel=(fR-fL)>=46;
+        const label=showLabel?`<span class="gantt-float-label">+${fBefore}d before</span>`:'';
+        coreBars=`<div class="gantt-float" style="left:${fL}px;width:${fR-fL}px;" title="Float buffer — ${fBefore} day${fBefore>1?'s':''} reserved before work starts">${label}</div>`+coreBars;
+      }
+    }
+    // Float after — band sits between last build phase end and first end-service start
+    if(lastBuildPh&&firstSvcPh&&fAfter>0){
+      const fStart=new Date(sr[lastBuildPh.key].end);fStart.setDate(fStart.getDate()+1);
+      const fEnd=new Date(sr[firstSvcPh.key].start);fEnd.setDate(fEnd.getDate()-1);
+      const fL=Math.max(0,vizDayIdx(fStart)*DAY_W),fR=Math.min(totalW,(vizDayIdx(fEnd)+1)*DAY_W);
+      if(fR>fL&&fR>0&&fL<totalW){
+        const showLabel=(fR-fL)>=46;
+        const label=showLabel?`<span class="gantt-float-label">+${fAfter}d buffer</span>`:'';
+        coreBars+=`<div class="gantt-float" style="left:${fL}px;width:${fR-fL}px;" title="Float buffer — ${fAfter} day${fAfter>1?'s':''} reserved between build and end-services">${label}</div>`;
+      }
+    }
+    // Milestone diamonds on core row
+    const ms=proj.milestones||{};
+    [{key:'materialArrival',cls:'gantt-milestone-material',label:'Material arrival'},{key:'preproComplete',cls:'gantt-milestone-prepro',label:'Pre-production complete'}].forEach(m=>{
+      if(!ms[m.key])return;
+      const d=dFromS(ms[m.key]),idx=vizDayIdx(d);
+      if(idx<0||idx>=VIZ_DAYS)return;
+      coreBars+=`<div class="gantt-milestone ${m.cls}" style="left:${idx*DAY_W+DAY_W/2}px;top:50%;" data-ms-key="${m.key}" data-proj="${proj.id}" title="${m.label}: ${fmt(d)}"></div>`;
+    });
+    const sC=proj.client.length>15?proj.client.slice(0,14)+'…':proj.client;
+    const sN=proj.name.length>15?proj.name.slice(0,14)+'…':proj.name;
+    html+=`<div class="viz-row viz-proj-row" style="min-height:${coreRowH}px;">
+      <div class="viz-label" style="min-height:${coreRowH}px;" title="${esc(proj.client)} — ${esc(proj.name)}">
+        <div class="gantt-proj-client">${esc(sC)}</div>
+        <div class="gantt-proj-name">${esc(sN)}</div>
+      </div>
+      <div class="viz-days-area" style="width:${totalW}px;min-height:${coreRowH}px;position:relative;">
+        ${todayLineHTML}${coreBars}
+      </div>
+    </div>`;
+
+    // ── End service sub-rows ──
+    svcPhases.forEach((ph,i)=>{
+      const svcRowH=ROW_PAD*2+BAR_H;
+      const svcBars=renderBars([ph],svcRowH);
+      html+=`<div class="viz-row viz-proj-row" style="min-height:${svcRowH}px;background:var(--color-background-secondary);">
+        <div class="viz-label" style="min-height:${svcRowH}px;justify-content:center;">
+          <div class="gantt-svc-label">${ph.label}</div>
+        </div>
+        <div class="viz-days-area" style="width:${totalW}px;min-height:${svcRowH}px;position:relative;">
+          ${todayLineHTML}${svcBars}
+        </div>
+      </div>`;
+    });
+  });
+
+  html+=`</div></div>
+  <div class="ms-legend">
+    <span class="ms-leg-item"><div class="ms-leg-diamond" style="background:var(--color-muir);border-color:#FDFCF2;"></div>Fabrication</span>
+    <span class="ms-leg-item"><div class="ms-leg-diamond" style="background:var(--color-farallon);border-color:#FDFCF2;"></div>Finishing</span>
+    <span class="ms-leg-item"><div class="ms-leg-diamond" style="background:var(--color-arroyo);border-color:#FDFCF2;"></div>End service</span>
+    <span class="ms-leg-item" title="Day in this build phase's span when the assignee is committed to a delivery/installation/shipping phase on any project"><div style="width:22px;height:11px;background:var(--color-muir);border-radius:2px;flex-shrink:0;position:relative;overflow:hidden;"><div style="position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(253,252,242,0.55),rgba(253,252,242,0.55) 3px,transparent 3px,transparent 7px);"></div></div>On end service</span>
+    <span class="ms-leg-item" title="Day in this build phase's span that's a non-working day for the assignee, or a non-committed gap"><div style="width:22px;height:11px;background:var(--color-muir);border-radius:2px;flex-shrink:0;position:relative;overflow:hidden;"><div style="position:absolute;inset:0;background:rgba(253,252,242,0.85);"></div></div>Weekend / off</span>
+    <span class="ms-leg-item"><div class="ms-leg-float"></div>Float buffer</span>
+    <span class="ms-leg-item"><div class="ms-leg-diamond" style="background:var(--color-mojave);border-color:#FDFCF2;"></div>Material arrival</span>
+    <span class="ms-leg-item"><div class="ms-leg-diamond" style="background:var(--color-farallon);border-color:#FDFCF2;"></div>Pre-production complete</span>
+  </div>`;
+  wrap.innerHTML=html;
+
+  wrap.querySelectorAll('.gantt-bar').forEach(bar=>{
+    bar.addEventListener('click',function(e){
+      e.stopPropagation();
+      const proj=projects.find(p=>p.id===+this.dataset.proj);if(!proj)return;
+      const phKey=this.dataset.phase,lane=+this.dataset.lane;
+      const ph=getPhases(proj).find(p=>p.key===phKey);
+      const r=schedResults[proj.id]?.[phKey];if(!r||!ph)return;
+      const asgnList=r.assignees||[r];
+      const asgn=asgnList[lane]||asgnList[0];
+      const totalHrs=phaseHours[proj.id]?.[phKey]||'—';
+      const name=asgn.isPool?`Pool draw — ${asgn.poolCount} eligible`:asgn.person?.name||'—';
+      const multi=asgnList.length>1;
+      showVizTooltip(e.clientX,e.clientY,
+        `<div class="tt-client">${esc(proj.client)}</div>
+         <div class="tt-proj">${esc(proj.name)}</div>
+         <div class="tt-row"><span class="tt-label">Phase</span><span>${ph.label}</span></div>
+         <div class="tt-row"><span class="tt-label">Assigned</span><span>${esc(name)}</span></div>
+         <div class="tt-row"><span class="tt-label">${multi?'Person hrs':'Total hrs'}</span><span>${asgn.hours||totalHrs} hrs</span></div>
+         ${multi?`<div class="tt-row"><span class="tt-label">Phase total</span><span>${totalHrs} hrs</span></div>`:''}
+         <div class="tt-row"><span class="tt-label">Start</span><span>${fmt(asgn.start)}</span></div>
+         <div class="tt-row"><span class="tt-label">End</span><span>${fmt(asgn.end)}</span></div>
+         ${multi?`<div class="tt-row"><span class="tt-label">Phase ends</span><span>${fmt(r.end)}</span></div>`:''}
+         ${ph.notes?`<div class="tt-divider"></div><div style="font-size:11px;color:var(--color-text-secondary);font-style:italic;">${esc(ph.notes)}</div>`:''}
+         ${ph.sharedWith?`<div class="tt-divider"></div><div style="font-size:11px;color:var(--color-arroyo);font-family:var(--font-mono);">🔗 Shared with: ${esc(ph.sharedWith)}</div>`:''}`
+      );
+    });
+  });
+
+  wrap.querySelectorAll('.gantt-milestone').forEach(el=>{
+    el.addEventListener('click',function(e){
+      e.stopPropagation();
+      const proj=projects.find(p=>p.id===+this.dataset.proj);if(!proj)return;
+      const key=this.dataset.msKey;
+      const date=proj.milestones?.[key];if(!date)return;
+      const labels={materialArrival:'Material arrival',preproComplete:'Pre-production complete'};
+      const descs={materialArrival:'Earliest date fabrication can begin.',preproComplete:'All assets ready — unlocks production start.'};
+      showVizTooltip(e.clientX,e.clientY,
+        `<div class="tt-client">${esc(proj.client)}</div>
+         <div class="tt-proj">${esc(proj.name)}</div>
+         <div class="tt-row"><span class="tt-label">Milestone</span><span>${labels[key]}</span></div>
+         <div class="tt-row"><span class="tt-label">Date</span><span>${fmt(dFromS(date))}</span></div>
+         <div class="tt-divider"></div>
+         <div style="font-size:11px;color:var(--color-text-tertiary);">${descs[key]}</div>`
+      );
+    });
+  });
+}
+
+function renderCapacity(){
+  const wrap=document.getElementById('viz-capacity');
+  const{monthRow,dayRow,days}=buildDateHeader();
+  const totalW=VIZ_DAYS*DAY_W;
+  let html=`<div class="viz-grid-wrap"><div class="viz-grid" style="min-width:${totalW+LABEL_W}px">`;
+  html+=`<div class="viz-row viz-header-row" style="height:20px;">
+    <div class="viz-label viz-header-label" style="height:20px;"></div>
+    <div class="viz-days-area" style="width:${totalW}px;height:20px;overflow:hidden;">${monthRow}</div>
+  </div>`;
+  html+=`<div class="viz-row viz-day-row">
+    <div class="viz-label viz-header-label" style="font-size:10px;color:var(--color-text-tertiary);height:26px;">Employee</div>
+    <div class="viz-days-area" style="width:${totalW}px;">${dayRow}</div>
+  </div>`;
+  const todayS=ds(TODAY);
+  CREW.forEach(person=>{
+    let cells='';
+    days.forEach(d=>{
+      const s=ds(d);
+      const isToday=s===todayS;
+      const isWknd=!isWD(person,d);
+      const workdayExc=exceptions.find(e=>e.empId===person.id&&e.date===s&&e.type==='workday');
+      if(isWknd&&!workdayExc){cells+=`<div class="cap-cell cap-nonwork${isToday?' cap-today':''}" style="width:${DAY_W}px;"></div>`;return;}
+      const exc=exceptions.find(e=>e.empId===person.id&&e.date===s&&e.type!=='workday');
+      const ot=otApprovals.find(o=>o.empId===person.id&&s>=o.start&&s<=o.end);
+      const dailyCap=workdayExc?workdayExc.hoursAvail:(ot?ot.maxHrs:dayHrs(person,d.getDay()));
+      const cap=exc?.type==='full'?0:exc?.type==='partial'?Math.max(0,dailyCap-(exc.hoursLost||0)):dailyCap;
+      const comm=(committed[person.id]?.[s])||0;
+      let cls;
+      if(cap===0){cls='cap-dayoff';}
+      else{
+        const pct=comm/cap;
+        if(pct<=0.01)cls='cap-free';
+        else if(pct<0.5)cls='cap-light';
+        else if(pct<1.0)cls='cap-medium';
+        else if(pct<=1.05)cls='cap-full';
+        else cls='cap-over';
+      }
+      const tip=`${person.name.split(' ')[0]} · ${d.toLocaleDateString('en-US',{month:'short',day:'numeric'})}: ${Math.round(comm*10)/10}/${cap} hrs`;
+      cells+=`<div class="cap-cell ${cls}${isToday?' cap-today':''}" style="width:${DAY_W}px;"
+        data-emp="${person.id}" data-date="${s}" data-cap="${cap}" data-comm="${Math.round(comm*10)/10}"
+        title="${tip}"></div>`;
+    });
+    html+=`<div class="viz-row viz-cap-row">
+      <div class="viz-label">
+        <div class="cap-emp-name">${person.name.split(' ')[0]} ${person.name.split(' ').slice(-1)[0]}</div>
+        <div class="cap-emp-hrs">${weeklyHrs(person)} hrs/wk</div>
+      </div>
+      <div class="viz-days-area" style="width:${totalW}px;height:32px;">${cells}</div>
+    </div>`;
+  });
+  html+=`</div></div>
+  <div class="cap-legend">
+    <span class="cap-leg-item"><span class="cap-leg-swatch cap-free" style="border:0.5px solid var(--color-border-secondary);"></span>Available</span>
+    <span class="cap-leg-item"><span class="cap-leg-swatch cap-light"></span>&lt;50% committed</span>
+    <span class="cap-leg-item"><span class="cap-leg-swatch cap-medium"></span>50–99% committed</span>
+    <span class="cap-leg-item"><span class="cap-leg-swatch cap-full"></span>Fully committed</span>
+    <span class="cap-leg-item"><span class="cap-leg-swatch cap-over"></span>Overloaded</span>
+    <span class="cap-leg-item"><span class="cap-leg-swatch cap-dayoff" style="width:20px;"></span>Day off / exception</span>
+    <span class="cap-leg-item"><span class="cap-leg-swatch cap-nonwork" style="background:var(--color-background-secondary);"></span>Non-work day</span>
+  </div>`;
+  wrap.innerHTML=html;
+  wrap.querySelectorAll('.cap-cell[data-emp]').forEach(cell=>{
+    cell.addEventListener('click',function(e){
+      e.stopPropagation();
+      const{emp,date,cap,comm}=this.dataset;
+      const person=CREW.find(c=>c.id===emp);if(!person)return;
+      const d=dFromS(date);
+      const exc=exceptions.find(ex=>ex.empId===emp&&ex.date===date);
+      const RLBL={sick:'Sick',doctor:'Doctor / appt',early:'Early departure',other:'Other'};
+      // Which phases draw on this person this day?
+      const draws=[];
+      projects.forEach(proj=>{
+        getPhases(proj).forEach(ph=>{
+          const r=schedResults[proj.id]?.[ph.key];if(!r)return;
+          const inPhase=d>=r.start&&d<=r.end;
+          if(!inPhase)return;
+          const involved=r.isPool?getMembers(ph.poolId).some(m=>m.id===emp):r.person?.id===emp;
+          if(involved)draws.push({proj,ph,r});
+        });
+      });
+      const dateLabel=d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+      let content=`<div class="tt-client">${person.name}</div><div class="tt-proj">${dateLabel}</div>
+        <div class="tt-row"><span class="tt-label">Available</span><span>${cap} hrs</span></div>
+        <div class="tt-row"><span class="tt-label">Committed</span><span>${comm} hrs</span></div>`;
+      if(exc){content+=`<div class="tt-row"><span class="tt-label">Exception</span><span>${RLBL[exc.reason]||exc.reason}${exc.type==='partial'?' ('+exc.hoursLost+' hrs)':''}</span></div>`;}
+      if(draws.length){
+        content+=`<div class="tt-divider"></div>`;
+        draws.forEach(({proj,ph})=>{
+          content+=`<div class="tt-proj-draw"><span class="pdot ${ph.dotCls}"></span>${esc(proj.client)} — ${esc(proj.name)}: ${ph.label.replace(/^(Fabrication|Finishing) — /,'')}</div>`;
+        });
+      } else {
+        content+=`<div class="tt-divider"></div><div style="font-size:11px;color:var(--color-text-tertiary);">No projects drawing on this day.</div>`;
+      }
+      showVizTooltip(e.clientX,e.clientY,content);
+    });
+  });
+}
+
+function showVizTooltip(x,y,content){
+  const tt=document.getElementById('viz-tooltip');
+  tt.innerHTML=content;tt.style.display='block';
+  requestAnimationFrame(()=>{
+    const r=tt.getBoundingClientRect();
+    const vw=window.innerWidth,vh=window.innerHeight;
+    let left=x+14,top=y+14;
+    if(left+r.width>vw-8)left=x-r.width-10;
+    if(top+r.height>vh-8)top=Math.max(8,y-r.height-10);
+    tt.style.left=left+'px';tt.style.top=top+'px';
+  });
+}
+document.addEventListener('click',()=>{const tt=document.getElementById('viz-tooltip');if(tt)tt.style.display='none';});
+
+// ── Projects Tab ───────────────────────────────────────────────
+let editingId = null;
+
+function resetForm() {
+  ['f-client','f-name','f-build','f-float'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('f-type').value='';
+  document.getElementById('f-float-pos').value='before';
+  ['f-ms-material','f-ms-prepro'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  [['f-svc-install','f-svc-install-hrs','f-svc-install-notes',null,null,'f-svc-install-singleday'],
+   ['f-svc-ship','f-svc-ship-hrs','f-svc-ship-notes',null,null,null],
+   ['f-svc-delivery','f-svc-delivery-hrs','f-svc-delivery-notes','f-svc-delivery-split','f-svc-delivery-depart',null]].forEach(([cbId,hrsId,notesId,splitId,departId,sdId])=>{
+    document.getElementById(cbId).checked=false;
+    const hrs=document.getElementById(hrsId);hrs.value='';hrs.disabled=true;
+    const notes=document.getElementById(notesId);notes.value='';notes.disabled=true;
+    if(splitId){const sp=document.getElementById(splitId);sp.checked=false;sp.disabled=true;}
+    if(departId){const dep=document.getElementById(departId);dep.value='any-weekday';dep.disabled=true;}
+    if(sdId){const sd=document.getElementById(sdId);sd.checked=false;sd.disabled=true;}
+  });
+  document.getElementById('proj-err').style.display='none';
+  document.getElementById('add-proj-btn').textContent='Add project';
+  document.getElementById('cancel-edit-btn').style.display='none';
+  editingId=null;
+  formDirty=false;
+  renderProjList();
+}
+
+// Mark the project form dirty on any edit, so background sync polling won't
+// clobber in-progress input. typeof guard: formDirty is declared later in the
+// file, but this handler only fires at runtime after everything has parsed.
+['f-client','f-name','f-type','f-build','f-float','f-float-pos','f-ms-material','f-ms-prepro',
+ 'f-svc-install','f-svc-install-hrs','f-svc-install-notes','f-svc-install-singleday','f-svc-install-date','f-svc-install-shared',
+ 'f-svc-ship','f-svc-ship-hrs','f-svc-ship-notes','f-svc-ship-date','f-svc-ship-shared',
+ 'f-svc-delivery','f-svc-delivery-hrs','f-svc-delivery-notes','f-svc-delivery-split','f-svc-delivery-depart','f-svc-delivery-date','f-svc-delivery-shared'
+].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el)el.addEventListener('input',()=>{formDirty=true;});
+});
+
+document.getElementById('cancel-edit-btn').addEventListener('click', resetForm);
+
+document.getElementById('add-proj-btn').addEventListener('click',()=>{
+  const client=document.getElementById('f-client').value.trim();
+  const name=document.getElementById('f-name').value.trim();
+  const type=document.getElementById('f-type').value;
+  const build=parseFloat(document.getElementById('f-build').value)||0;
+  const floatDays=parseInt(document.getElementById('f-float').value)||0;
+  const floatPos=document.getElementById('f-float-pos').value||'before';
+  const msMaterial=document.getElementById('f-ms-material').value||null;
+  const msPrepro=document.getElementById('f-ms-prepro').value||null;
+  // Collect end services
+  const endServices=[];
+  if(document.getElementById('f-svc-ship').checked){const h=parseFloat(document.getElementById('f-svc-ship-hrs').value)||0;const n=document.getElementById('f-svc-ship-notes').value.trim();const sd=document.getElementById('f-svc-ship-date').value||null;const sw=document.getElementById('f-svc-ship-shared').value.trim();if(h>0)endServices.push({id:'ship',label:'Shipping & crating',hours:h,poolId:'end-ship',notes:n,scheduledDate:sd,sharedWith:sw});}
+  if(document.getElementById('f-svc-delivery').checked){const h=parseFloat(document.getElementById('f-svc-delivery-hrs').value)||0;const n=document.getElementById('f-svc-delivery-notes').value.trim();const split=document.getElementById('f-svc-delivery-split').checked;const depart=document.getElementById('f-svc-delivery-depart').value||'any-weekday';const sd=document.getElementById('f-svc-delivery-date').value||null;const sw=document.getElementById('f-svc-delivery-shared').value.trim();if(h>0)endServices.push({id:'delivery',label:'Delivery',hours:h,poolId:'end-delivery',notes:n,split,depart,scheduledDate:sd,sharedWith:sw});}
+  if(document.getElementById('f-svc-install').checked){const h=parseFloat(document.getElementById('f-svc-install-hrs').value)||0;const n=document.getElementById('f-svc-install-notes').value.trim();const sng=document.getElementById('f-svc-install-singleday').checked;const sd=document.getElementById('f-svc-install-date').value||null;const sw=document.getElementById('f-svc-install-shared').value.trim();if(h>0)endServices.push({id:'install',label:'Installation',hours:h,poolId:'end-install',notes:n,singleDay:sng,scheduledDate:sd,sharedWith:sw});}
+  const err=document.getElementById('proj-err');
+  if(!client||!name||!type||!build){err.textContent='Fill in all fields.';err.style.display='block';return;}
+  err.style.display='none';
+
+  if(editingId) {
+    const proj=projects.find(p=>p.id===editingId);
+    if(proj) {
+      const typeChanged=proj.type!==type, buildChanged=proj.build!==build;
+      proj.client=client;proj.name=name;proj.type=type;proj.build=build;
+      proj.floatDays=floatDays;proj.floatPos=floatPos;proj.endServices=endServices;
+      proj.milestones={materialArrival:msMaterial,preproComplete:msPrepro};
+      if(typeChanged||buildChanged)phaseHours[proj.id]=defaultHrs(proj);
+    }
+    persist();
+    resetForm();
+  } else {
+    const proj={id:Date.now(),client,name,type,build,floatDays,floatPos,endServices,milestones:{materialArrival:msMaterial,preproComplete:msPrepro}};
+    projects.push(proj);assignments[proj.id]={};phaseHours[proj.id]=defaultHrs(proj);
+    persist();
+    resetForm();
+  }
+});
+
+function renderProjList(){
+  const w=document.getElementById('proj-list-wrap');
+  if(!projects.length){w.innerHTML='<div class="empty-state">No projects yet.</div>';return;}
+  w.innerHTML=projects.map((p,i)=>{
+    const msCount=[p.milestones?.materialArrival,p.milestones?.preproComplete].filter(Boolean).length;
+    const floatBadge=p.floatDays>0?`<span class="milestone-set-badge">${p.floatDays}d float</span>`:'';
+    const msBadge=msCount>0?`<span class="milestone-set-badge">${msCount} milestone${msCount>1?'s':''}</span>`:'';
+    const svcBadge=(p.endServices||[]).length>0?`<span class="milestone-set-badge">${(p.endServices||[]).map(s=>s.label.split(' ')[0]).join(' · ')}</span>`:'';
+    const sharedAny=(p.endServices||[]).some(s=>(s.sharedWith||'').trim());
+    const sharedBadge=sharedAny?`<span class="milestone-set-badge" title="One or more end services share with another project">🔗 shared</span>`:'';
+    return`<div class="proj-pill${p.id===editingId?' editing':''}">
+      <span class="pri-num" title="Priority — earlier = first claim on shared crew time">#${i+1}</span>
+      <div class="pri-arrows">
+        <button class="pri-arrow up-btn" data-id="${p.id}" ${i===0?'disabled':''} title="Move up (higher priority)">▲</button>
+        <button class="pri-arrow down-btn" data-id="${p.id}" ${i===projects.length-1?'disabled':''} title="Move down (lower priority)">▼</button>
+      </div>
+      <span class="proj-pill-name">${esc(p.client)} — ${esc(p.name)}</span>
+      <span class="badge ${typeBadgeCls(p.type)}">${TYPE_LABELS[p.type]||p.type}</span>
+      <span class="proj-pill-meta">${p.build} hrs</span>
+      ${floatBadge}${msBadge}${svcBadge}${sharedBadge}
+      <div class="pill-actions">
+        <button class="pill-btn edit-btn" data-id="${p.id}">Edit</button>
+        <button class="pill-btn del del-btn" data-id="${p.id}">Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.querySelectorAll('#proj-list-wrap .up-btn').forEach(btn=>{
+    btn.addEventListener('click',function(){
+      const id=+this.dataset.id;
+      const i=projects.findIndex(p=>p.id===id);
+      if(i>0){[projects[i-1],projects[i]]=[projects[i],projects[i-1]];persist();renderProjList();}
+    });
+  });
+  document.querySelectorAll('#proj-list-wrap .down-btn').forEach(btn=>{
+    btn.addEventListener('click',function(){
+      const id=+this.dataset.id;
+      const i=projects.findIndex(p=>p.id===id);
+      if(i<projects.length-1&&i>=0){[projects[i],projects[i+1]]=[projects[i+1],projects[i]];persist();renderProjList();}
+    });
+  });
+
+  w.querySelectorAll('.edit-btn').forEach(btn=>{
+    btn.addEventListener('click',function(){
+      const proj=projects.find(p=>p.id===+this.dataset.id);if(!proj)return;
+      editingId=proj.id;
+      document.getElementById('f-client').value=proj.client;
+      document.getElementById('f-name').value=proj.name;
+      document.getElementById('f-type').value=proj.type;
+      document.getElementById('f-build').value=proj.build;
+      document.getElementById('f-float').value=proj.floatDays||0;
+      document.getElementById('f-float-pos').value=proj.floatPos||'before';
+      document.getElementById('f-ms-material').value=proj.milestones?.materialArrival||'';
+      document.getElementById('f-ms-prepro').value=proj.milestones?.preproComplete||'';
+      // Restore end services
+      [['install','f-svc-install','f-svc-install-hrs','f-svc-install-notes',null,null,'f-svc-install-singleday','f-svc-install-date','f-svc-install-shared'],
+       ['ship','f-svc-ship','f-svc-ship-hrs','f-svc-ship-notes',null,null,null,'f-svc-ship-date','f-svc-ship-shared'],
+       ['delivery','f-svc-delivery','f-svc-delivery-hrs','f-svc-delivery-notes','f-svc-delivery-split','f-svc-delivery-depart',null,'f-svc-delivery-date','f-svc-delivery-shared']].forEach(([id,cbId,hrsId,notesId,splitId,departId,sdId,dateId,sharedId])=>{
+        const svc=(proj.endServices||[]).find(s=>s.id===id);
+        const cb=document.getElementById(cbId),hrs=document.getElementById(hrsId),notes=document.getElementById(notesId);
+        cb.checked=!!svc;hrs.disabled=!svc;hrs.value=svc?svc.hours:'';
+        notes.disabled=!svc;notes.value=svc?svc.notes||'':'';
+        if(splitId){const sp=document.getElementById(splitId);sp.disabled=!svc;sp.checked=svc?!!svc.split:false;}
+        if(departId){const dep=document.getElementById(departId);dep.disabled=!svc;dep.value=svc?svc.depart||'any-weekday':'any-weekday';}
+        if(sdId){const sng=document.getElementById(sdId);sng.disabled=!svc;sng.checked=svc?!!svc.singleDay:false;}
+        if(dateId){const dt=document.getElementById(dateId);dt.disabled=!svc;dt.value=svc?(svc.scheduledDate||''):'';}
+        if(sharedId){const sw=document.getElementById(sharedId);sw.disabled=!svc;sw.value=svc?(svc.sharedWith||''):'';}
+      });
+      document.getElementById('add-proj-btn').textContent='Update project';
+      document.getElementById('cancel-edit-btn').style.display='inline-block';
+      document.getElementById('f-client').focus();
+      renderProjList();
+    });
+  });
+
+  w.querySelectorAll('.del-btn').forEach(btn=>{
+    btn.addEventListener('click',function(){
+      const proj=projects.find(p=>p.id===+this.dataset.id);if(!proj)return;
+      if(!confirm(`Delete "${proj.client} — ${proj.name}"? This will also remove its schedule assignments.`))return;
+      projects=projects.filter(p=>p.id!==proj.id);
+      delete assignments[proj.id];delete phaseHours[proj.id];delete schedResults[proj.id];
+      if(activeId===proj.id)activeId=null;
+      persist();
+      if(editingId===proj.id)resetForm();else renderProjList();
+    });
+  });
+}
+
+// ── Eligibility Matrix ─────────────────────────────────────────
+function renderMatrix(){
+  const groups=[
+    {label:'Fabrication',cls:'g-fab',pools:POOLS.filter(p=>p.group==='fab')},
+    {label:'Finishing',  cls:'g-fin',pools:POOLS.filter(p=>p.group==='fin')},
+    {label:'End service',cls:'g-end',pools:POOLS.filter(p=>p.group==='end')},
+  ];
+  let h=`<table class="e-matrix"><thead><tr class="grp-hdr"><th></th>`;
+  groups.forEach(g=>h+=`<th colspan="${g.pools.length}" class="${g.cls}">${g.label}</th>`);
+  h+=`</tr><tr><th class="name-th"></th>`;
+  POOLS.forEach(p=>h+=`<th>${p.short}</th>`);
+  h+=`</tr></thead><tbody>`;
+  CREW.forEach(c=>{
+    h+=`<tr><td class="name-td">${c.name.split(' ')[0]} <span>${c.role==='Lead'?'L':'A'}</span></td>`;
+    POOLS.forEach(pool=>{
+      const s=eligibility[c.id][pool.id]||'';
+      h+=`<td><div class="e-cell${s?' e-'+s:''}" data-emp="${c.id}" data-pool="${pool.id}">${s}</div></td>`;
+    });
+    h+=`</tr>`;
+  });
+  h+=`</tbody></table>`;
+  document.getElementById('matrix-wrap').innerHTML=h;
+  document.querySelectorAll('.e-cell').forEach(cell=>{
+    cell.addEventListener('click',function(){
+      const{emp,pool}=this.dataset;
+      const cur=E_STATES.indexOf(eligibility[emp][pool]||'');
+      const next=E_STATES[(cur+1)%3];
+      eligibility[emp][pool]=next;
+      this.className=`e-cell${next?' e-'+next:''}`;this.textContent=next;
+      persist();
+    });
+  });
+}
+
+// ── Crew Editor ────────────────────────────────────────────────
+const CREW_DAYS=[{n:1,l:'Mon'},{n:2,l:'Tue'},{n:3,l:'Wed'},{n:4,l:'Thu'},{n:5,l:'Fri'}];
+
+function renderCrewEditor(){
+  const wrap=document.getElementById('crew-editor-wrap');
+  if(!CREW.length){
+    wrap.innerHTML=`<div style="font-size:13px;color:var(--color-text-tertiary);padding:8px 0;">No crew members. Click below to add.</div>`;
+    return;
+  }
+  let h=`<table class="crew-tbl"><thead><tr>
+    <th>Name</th><th>Role</th>`;
+  CREW_DAYS.forEach(d=>h+=`<th class="crew-day-th">${d.l}</th>`);
+  h+=`<th class="crew-total-th">Wk</th><th></th></tr></thead><tbody>`;
+  CREW.forEach(c=>{
+    h+=`<tr data-emp="${esc(c.id)}"><td>
+      <input class="crew-name-input" type="text" value="${esc(c.name)}" data-field="name">
+    </td><td>
+      <select class="crew-role-sel" data-field="role">
+        <option value="Lead"${c.role==='Lead'?' selected':''}>Lead</option>
+        <option value="Assistant"${c.role==='Assistant'?' selected':''}>Assistant</option>
+      </select>
+    </td>`;
+    CREW_DAYS.forEach(d=>{
+      const hrs=c.hoursByDay?.[d.n]||0;
+      h+=`<td class="crew-day-cell">
+        <input class="crew-hr-input${hrs?'':' crew-off'}" type="number" min="0" max="16" step="0.5"
+               value="${hrs||''}" placeholder="—" data-day="${d.n}">
+      </td>`;
+    });
+    h+=`<td class="crew-total" data-total>${weeklyHrs(c)}h</td>
+        <td><button class="crew-rm-btn" data-rm="${esc(c.id)}">Remove</button></td>
+        </tr>`;
+  });
+  h+=`</tbody></table>`;
+  wrap.innerHTML=h;
+
+  document.querySelectorAll('#crew-editor-wrap tr[data-emp]').forEach(row=>{
+    const empId=row.dataset.emp;
+    const c=CREW.find(x=>x.id===empId);if(!c)return;
+    const totalCell=row.querySelector('[data-total]');
+
+    row.querySelector('[data-field="name"]').addEventListener('change',function(){
+      const v=this.value.trim();
+      if(!v){this.value=c.name;return;} // reject blank
+      c.name=v;this.value=v;
+      persist();
+      refreshCrewDependents();
+    });
+    row.querySelector('[data-field="role"]').addEventListener('change',function(){
+      c.role=this.value;
+      persist();
+      renderMatrix(); // role label (L/A) shown in matrix
+    });
+    row.querySelectorAll('.crew-hr-input').forEach(inp=>{
+      inp.addEventListener('change',function(){
+        const day=+this.dataset.day;
+        const v=parseFloat(this.value);
+        if(!c.hoursByDay)c.hoursByDay={};
+        if(v>0&&isFinite(v)){
+          c.hoursByDay[day]=v;
+          this.value=v;
+          this.classList.remove('crew-off');
+        } else {
+          delete c.hoursByDay[day];
+          this.value='';
+          this.classList.add('crew-off');
+        }
+        totalCell.textContent=weeklyHrs(c)+'h';
+        persist();
+      });
+    });
+    row.querySelector('[data-rm]').addEventListener('click',function(){
+      if(!confirm(`Remove ${c.name}?\n\nThis also clears their pool eligibility, schedule exceptions, OT approvals, and any project assignments to them.`))return;
+      removeCrew(empId);
+    });
+  });
+}
+
+// Re-render places that show the crew list (eligibility matrix + employee dropdowns)
+function refreshCrewDependents(){
+  renderMatrix();
+  if(document.getElementById('exc-emp'))initExcForm();
+  // Lists referencing emp names also need refresh
+  if(typeof renderExcList==='function')renderExcList();
+  if(typeof renderOTList==='function')renderOTList();
+}
+
+function removeCrew(empId){
+  const idx=CREW.findIndex(c=>c.id===empId);
+  if(idx<0)return;
+  CREW.splice(idx,1);
+  delete eligibility[empId];
+  exceptions=exceptions.filter(e=>e.empId!==empId);
+  otApprovals=otApprovals.filter(o=>o.empId!==empId);
+  // Strip from project assignments
+  Object.keys(assignments).forEach(pid=>{
+    Object.keys(assignments[pid]).forEach(k=>{
+      const v=assignments[pid][k];
+      if(Array.isArray(v)){
+        const filtered=v.filter(a=>!(a&&a.type==='named'&&a.empId===empId));
+        if(filtered.length)assignments[pid][k]=filtered;
+        else delete assignments[pid][k];
+      }
+    });
+  });
+  // Active scheduled view, if any, may now be stale — recompute on next visit.
+  persist();
+  renderCrewEditor();
+  refreshCrewDependents();
+}
+
+function addNewCrew(){
+  let n=1;while(CREW.find(c=>c.id==='crew'+n))n++;
+  const id='crew'+n;
+  CREW.push({id,name:'New crew member',role:'Lead',hoursByDay:{1:8,2:8,3:8,4:8,5:8}});
+  // Default eligibility — Lead: P everywhere
+  eligibility[id]={};
+  POOLS.forEach(p=>{eligibility[id][p.id]='P';});
+  persist();
+  renderCrewEditor();
+  refreshCrewDependents();
+  // Focus the new name input so user can start typing immediately
+  setTimeout(()=>{
+    const row=document.querySelector(`.crew-tbl tr[data-emp="${id}"]`);
+    const inp=row?.querySelector('.crew-name-input');
+    if(inp){inp.focus();inp.select();}
+  },0);
+}
+
+document.getElementById('add-crew-btn').addEventListener('click',addNewCrew);
+
+// ── Exceptions ─────────────────────────────────────────────────
+function initExcForm(){
+  document.getElementById('exc-emp').innerHTML=CREW.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+  document.getElementById('ot-emp').innerHTML=CREW.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+}
+document.getElementById('exc-type').addEventListener('change',function(){
+  const isPartial=this.value==='partial';
+  const isWorkday=this.value==='workday';
+  document.getElementById('exc-hrs-field').style.display=(isPartial||isWorkday)?'block':'none';
+  document.getElementById('exc-hrs-label').textContent=isWorkday?'Hours available':'Hours lost';
+  // Swap reason to weekend-swap for work day type
+  if(isWorkday)document.getElementById('exc-reason').value='weekend-swap';
+});
+document.getElementById('add-exc-btn').addEventListener('click',()=>{
+  const empId=document.getElementById('exc-emp').value;
+  const date=document.getElementById('exc-date').value;
+  const type=document.getElementById('exc-type').value;
+  const hoursVal=parseFloat(document.getElementById('exc-hrs').value)||0;
+  const reason=document.getElementById('exc-reason').value;
+  const err=document.getElementById('exc-err');
+  if(!date){err.textContent='Select a date.';err.style.display='block';return;}
+  if((type==='partial'||type==='workday')&&!hoursVal){err.textContent='Enter hours.';err.style.display='block';return;}
+  err.style.display='none';
+  const entry={id:Date.now(),empId,date,type,reason};
+  if(type==='partial')entry.hoursLost=hoursVal;
+  if(type==='workday')entry.hoursAvail=hoursVal;
+  exceptions.push(entry);
+  persist();
+  document.getElementById('exc-date').value='';document.getElementById('exc-hrs').value='';
+  renderExcList();
+});
+function renderExcList(){
+  const w=document.getElementById('exc-list-wrap');
+  if(!exceptions.length){w.innerHTML='<div style="font-size:13px;color:var(--color-text-tertiary);">No exceptions entered.</div>';return;}
+  const RLBL={sick:'Sick',doctor:'Doctor / appt',early:'Early departure','weekend-swap':'Weekend swap',other:'Other'};
+  const TLBL={full:'Full day off',partial:'Partial day',workday:'Work day'};
+  const TCOLOR={full:'var(--color-arroyo)',partial:'var(--color-mojave)',workday:'var(--color-farallon)'};
+  w.innerHTML=exceptions.map(e=>{
+    const p=CREW.find(c=>c.id===e.empId);
+    const d=dFromS(e.date).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+    let detail='';
+    if(e.type==='partial')detail=` (${e.hoursLost} hrs lost)`;
+    if(e.type==='workday')detail=` (${e.hoursAvail} hrs available)`;
+    return`<div class="exc-item"><div class="exc-dot" style="background:${TCOLOR[e.type]||'var(--color-arroyo)'}"></div>
+      <div class="exc-detail"><strong>${p?.name}</strong> — ${d} — <span style="color:${TCOLOR[e.type]}">${TLBL[e.type]||e.type}</span> — ${RLBL[e.reason]||e.reason}<span class="exc-hrs">${detail}</span></div>
+      <button class="del-btn" data-id="${e.id}">✕</button></div>`;
+  }).join('');
+  w.querySelectorAll('.del-btn').forEach(btn=>{
+    btn.addEventListener('click',function(){exceptions=exceptions.filter(e=>e.id!==+this.dataset.id);persist();renderExcList();});
+  });
+}
+
+// ── Approved overtime ──────────────────────────────────────────
+let otApprovals=[];
+document.getElementById('add-ot-btn').addEventListener('click',()=>{
+  const empId=document.getElementById('ot-emp').value;
+  const maxHrs=parseFloat(document.getElementById('ot-maxhrs').value)||0;
+  const start=document.getElementById('ot-start').value;
+  const end=document.getElementById('ot-end').value;
+  const note=document.getElementById('ot-note').value.trim();
+  const err=document.getElementById('ot-err');
+  if(!maxHrs||!start||!end){err.textContent='Fill in employee, max hours, and both dates.';err.style.display='block';return;}
+  if(maxHrs<=8){err.textContent='Max hours must be greater than 8 (standard day).';err.style.display='block';return;}
+  if(start>end){err.textContent='End date must be on or after start date.';err.style.display='block';return;}
+  err.style.display='none';
+  otApprovals.push({id:Date.now(),empId,maxHrs,start,end,note});
+  persist();
+  ['ot-maxhrs','ot-start','ot-end','ot-note'].forEach(id=>document.getElementById(id).value='');
+  renderOTList();
+});
+function renderOTList(){
+  const w=document.getElementById('ot-list-wrap');
+  if(!otApprovals.length){w.innerHTML='<div style="font-size:13px;color:var(--color-text-tertiary);">No overtime approvals on file.</div>';return;}
+  w.innerHTML=otApprovals.map(ot=>{
+    const p=CREW.find(c=>c.id===ot.empId);
+    const s=dFromS(ot.start).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+    const e=dFromS(ot.end).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+    // CA OT label
+    let otLabel='';
+    if(ot.maxHrs>12)otLabel='<span style="font-size:10px;font-family:var(--font-mono);background:rgba(225,95,0,.1);color:var(--color-arroyo);padding:1px 6px;border-radius:999px;margin-left:6px;">includes 2x</span>';
+    else if(ot.maxHrs>8)otLabel='<span style="font-size:10px;font-family:var(--font-mono);background:rgba(214,146,107,.15);color:var(--color-sequoia);padding:1px 6px;border-radius:999px;margin-left:6px;">1.5x OT</span>';
+    return`<div class="exc-item"><div class="exc-dot" style="background:var(--color-muir)"></div>
+      <div class="exc-detail"><strong>${p?.name}</strong> — ${s}–${e} — <strong>${ot.maxHrs} hrs/day max</strong>${otLabel}${ot.note?` <span class="exc-hrs">— ${esc(ot.note)}</span>`:''}</div>
+      <button class="del-btn" data-id="${ot.id}">✕</button></div>`;
+  }).join('');
+  w.querySelectorAll('.del-btn').forEach(btn=>{
+    btn.addEventListener('click',function(){otApprovals=otApprovals.filter(o=>o.id!==+this.dataset.id);persist();renderOTList();});
+  });
+}
+
+// ── Schedule Tab ───────────────────────────────────────────────
+function renderScheduleTab(){
+  rebuildSchedule();renderSchedPills();
+  if(activeId)renderSchedDetail(activeId);
+  renderTimeline();renderConflicts();
+}
+function renderSchedPills(){
+  const w=document.getElementById('sched-pills');
+  if(!projects.length){w.innerHTML='<div class="empty-state">Add projects in the Projects tab first.</div>';return;}
+  w.innerHTML=`<div class="sec-label">Select project to assign</div>`+
+    projects.map((p,i)=>`<div class="proj-pill${p.id===activeId?' active':''}" data-id="${p.id}">
+      <span class="pri-num" title="Priority — set order in Projects tab">#${i+1}</span>
+      <span class="proj-pill-name">${esc(p.client)} — ${esc(p.name)}</span>
+      <span class="badge ${typeBadgeCls(p.type)}">${TYPE_LABELS[p.type]||p.type}</span>
+      <span class="proj-pill-meta">${p.build} hrs</span>
+    </div>`).join('');
+  w.querySelectorAll('.proj-pill').forEach(el=>{
+    el.addEventListener('click',function(){activeId=+this.dataset.id;renderScheduleTab();});
+  });
+}
+function renderSchedDetail(projId){
+  const proj=projects.find(p=>p.id===projId);
+  const det=document.getElementById('sched-detail');
+  if(!proj){det.innerHTML='<div class="empty-state">Select a project above.</div>';return;}
+  const phases=getPhases(proj);
+  const asgns=assignments[proj.id]||(assignments[proj.id]={});
+  const pHrs=phaseHours[proj.id]||(phaseHours[proj.id]=defaultHrs(proj));
+  const def=defaultHrs(proj);
+  const sched=schedResults[proj.id]||{};
+
+  let h=`<div class="phase-cards">`;
+  phases.forEach(ph=>{
+    const members=getMembers(ph.poolId);
+    const totalHrs=pHrs[ph.key]||def[ph.key];
+    const asgnList=normalizeAsgns(asgns[ph.key]);
+    const allocatedHrs=asgnList.reduce((s,a)=>s+a.hours,0);
+    const remaining=totalHrs-allocatedHrs;
+    const r=sched[ph.key];
+    const isModified=totalHrs!==def[ph.key];
+    const isAutoSplit=!!ph.autoSplit;
+    const DEPART_LABELS={'any-weekday':'Any weekday','mon-thu':'Mon–Thu only','no-restriction':'No restriction'};
+    let tallyClass='',tallyMsg='';
+    if(!asgnList.length){tallyMsg='Unassigned';tallyClass='';}
+    else if(Math.abs(remaining)<0.01){tallyMsg=`${allocatedHrs} of ${totalHrs} hrs ✓`;tallyClass='ok';}
+    else if(remaining>0){tallyMsg=`${allocatedHrs} of ${totalHrs} hrs — ${remaining} unallocated`;tallyClass='warn';}
+    else{tallyMsg=`${allocatedHrs} of ${totalHrs} hrs — ${Math.abs(remaining)} over`;tallyClass='warn';}
+
+    h+=`<div class="phase-card" data-phase="${ph.key}" data-pid="${proj.id}">
+      <div class="phase-card-head">
+        <span class="phase-card-dot ${ph.dotCls}"></span>
+        <span class="phase-card-label">${ph.label}</span>
+        <div class="phase-hrs-wrap">
+          <span>Total:</span>
+          ${isAutoSplit
+            ? `<span style="font-size:12px;font-weight:500;color:var(--color-text-primary);padding:3px 8px;background:var(--color-background-primary);border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);">${totalHrs}</span><span style="font-size:10px;color:var(--color-text-tertiary);font-style:italic;">auto-split</span>`
+            : ph.elapsed
+              ? `<span style="font-size:12px;font-weight:500;color:var(--color-text-primary);padding:3px 8px;background:var(--color-background-primary);border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);">${totalHrs}</span><span style="font-size:10px;color:var(--color-text-tertiary);">hrs each (travel time)</span>`
+              : `<input type="number" class="phase-total-hrs" value="${totalHrs}" min="1" data-phase="${ph.key}" data-pid="${proj.id}" data-def="${def[ph.key]||totalHrs}">`
+          }
+          <span>${(!isAutoSplit&&!ph.elapsed)?`hrs${isModified?` <span style="font-size:10px;color:var(--color-text-tertiary);">(default ${def[ph.key]})</span>`:''}`:''}​</span>
+        </div>
+        ${ph.depart&&!ph.autoSplit?`<span style="font-size:10px;font-family:var(--font-mono);color:var(--color-text-tertiary);white-space:nowrap;">⧗ ${DEPART_LABELS[ph.depart]||ph.depart}</span>`:''}
+        ${r?`<span class="phase-end-badge">ends <strong>${fmt(r.end)}</strong></span>`:''}
+      </div>
+      <div class="phase-card-body">`;
+
+    if(asgnList.length){
+      asgnList.forEach((asgn,i)=>{
+        const ar=r?.assignees?.[i];
+        const dateStr=ar?`${fmt(ar.start)} – ${fmt(ar.end)}`:'';
+        let opts=`<option value="">— select —</option><optgroup label="Named">`;
+        opts+=members.map(c=>`<option value="named:${c.id}"${asgn.type==='named'&&asgn.empId===c.id?' selected':''}>${c.name}</option>`).join('');
+        opts+=`</optgroup><optgroup label="Pool"><option value="pool"${asgn.type==='pool'?' selected':''}>Pool draw — ${members.length} eligible</option></optgroup>`;
+        h+=`<div class="asgn-row" data-uid="${asgn.uid}">
+          <span class="asgn-idx">${i+1}</span>
+          <select class="asgn-sel-sm" data-phase="${ph.key}" data-pid="${proj.id}" data-uid="${asgn.uid}">${opts}</select>
+          ${ph.elapsed
+            ? `<span style="font-size:11px;color:var(--color-text-tertiary);white-space:nowrap;">${totalHrs} hrs</span>`
+            : `<input type="number" class="asgn-hrs-sm" value="${asgn.hours}" min="0.5" step="0.5"
+                data-phase="${ph.key}" data-pid="${proj.id}" data-uid="${asgn.uid}" placeholder="hrs">`
+          }
+          <span class="asgn-dates${ar?'':' unset'}">${dateStr||'—'}</span>
+          <button class="asgn-rem" data-phase="${ph.key}" data-pid="${proj.id}" data-uid="${asgn.uid}">✕</button>
+        </div>`;
+      });
+    } else {
+      h+=`<div style="padding:10px 12px;font-size:12px;color:var(--color-text-tertiary);">No assignees yet — click "+ Add person" below.</div>`;
+    }
+
+    const phMode=asgns[ph.key+'-mode']||'concurrent';
+    const showModeToggle=asgnList.length>=2&&!ph.autoSplit&&!ph.sameDay&&!ph.isSvc;
+
+    h+=`</div>
+      <div class="phase-card-footer">
+        <button class="add-asgn-btn" data-phase="${ph.key}" data-pid="${proj.id}">+ Add person</button>
+        ${showModeToggle?`<div class="mode-toggle">
+          <button class="mode-btn${phMode==='concurrent'?' active':''}" data-phase="${ph.key}" data-pid="${proj.id}" data-mode="concurrent">Concurrent</button>
+          <button class="mode-btn${phMode==='sequential'?' active':''}" data-phase="${ph.key}" data-pid="${proj.id}" data-mode="sequential">Sequential</button>
+        </div>`:''}
+        <span class="hrs-tally ${tallyClass}">${tallyMsg}</span>
+        ${r?`<span class="phase-end-badge">ends <strong>${fmt(r.end)}</strong></span>`:''}
+      </div>
+      ${ph.notes?`<div style="padding:6px 12px 8px;font-size:11px;color:var(--color-text-secondary);border-top:0.5px solid var(--color-border-tertiary);font-style:italic;">${esc(ph.notes)}</div>`:''}
+      ${ph.sharedWith?`<div style="padding:6px 12px 8px;font-size:11px;color:var(--color-arroyo);border-top:0.5px solid var(--color-border-tertiary);font-family:var(--font-mono);letter-spacing:.03em;">🔗 Shared with: ${esc(ph.sharedWith)}</div>`:''}
+      ${ph.key==='svc-install'?`<div style="padding:6px 12px 8px;font-size:10px;color:var(--color-farallon);border-top:0.5px solid var(--color-border-tertiary);font-family:var(--font-mono);letter-spacing:.03em;">${ph.singleDay?'Single-day install — OT auto-approved':'Field OT pre-authorized per company policy'}</div>`:''}
+    </div>`;
+  });
+
+  h+=`</div><div class="info-bar" style="margin-top:1rem;">When a phase has multiple assignees, use the <strong>Concurrent</strong> toggle (both work simultaneously, phase ends when the last finishes) or <strong>Sequential</strong> (person 2 starts after person 1 finishes). The toggle appears when 2+ people are assigned.</div>`;
+  det.innerHTML=h;
+
+  // Phase total hrs
+  det.querySelectorAll('input.phase-total-hrs').forEach(inp=>{
+    inp.addEventListener('change',function(){
+      const v=parseFloat(this.value)||0;if(v<=0)return;
+      phaseHours[+this.dataset.pid][this.dataset.phase]=v;
+      persist();
+      renderScheduleTab();
+    });
+  });
+
+  // Assignee select
+  det.querySelectorAll('select.asgn-sel-sm').forEach(sel=>{
+    sel.addEventListener('change',function(){
+      const pid=+this.dataset.pid,ph=this.dataset.phase,u=this.dataset.uid;
+      const list=normalizeAsgns(assignments[pid][ph]);
+      const item=list.find(a=>a.uid===u);
+      if(!item)return;
+      if(this.value==='pool'){item.type='pool';delete item.empId;}
+      else if(this.value.startsWith('named:')){item.type='named';item.empId=this.value.slice(6);}
+      else{item.type='';delete item.empId;}
+      assignments[pid][ph]=list;
+      persist();
+      renderScheduleTab();
+    });
+  });
+
+  // Assignee hours
+  det.querySelectorAll('input.asgn-hrs-sm').forEach(inp=>{
+    inp.addEventListener('change',function(){
+      const v=parseFloat(this.value)||0;if(v<=0)return;
+      const pid=+this.dataset.pid,ph=this.dataset.phase,u=this.dataset.uid;
+      const list=normalizeAsgns(assignments[pid][ph]);
+      const item=list.find(a=>a.uid===u);
+      if(item){item.hours=v;assignments[pid][ph]=list;persist();renderScheduleTab();}
+    });
+  });
+
+  // Remove assignee
+  det.querySelectorAll('button.asgn-rem').forEach(btn=>{
+    btn.addEventListener('click',function(){
+      const pid=+this.dataset.pid,ph=this.dataset.phase,u=this.dataset.uid;
+      assignments[pid][ph]=(normalizeAsgns(assignments[pid][ph])).filter(a=>a.uid!==u);
+      persist();
+      renderScheduleTab();
+    });
+  });
+
+  // Mode toggle (concurrent / sequential)
+  det.querySelectorAll('button.mode-btn').forEach(btn=>{
+    btn.addEventListener('click',function(){
+      const pid=+this.dataset.pid,ph=this.dataset.phase,mode=this.dataset.mode;
+      assignments[pid][ph+'-mode']=mode;
+      persist();
+      renderScheduleTab();
+    });
+  });
+
+  // Add assignee
+  det.querySelectorAll('button.add-asgn-btn').forEach(btn=>{
+    btn.addEventListener('click',function(){
+      const pid=+this.dataset.pid,ph=this.dataset.phase;
+      const list=normalizeAsgns(assignments[pid][ph]);
+      const totalHrs=phaseHours[pid]?.[ph]||def[ph]||0;
+      const used=list.reduce((s,a)=>s+a.hours,0);
+      const suggested=Math.max(1,totalHrs-used);
+      list.push({uid:uid(),type:'',hours:suggested});
+      assignments[pid][ph]=list;
+      persist();
+      renderScheduleTab();
+    });
+  });
+}
+function renderTimeline(){
+  const w=document.getElementById('sched-timeline');
+  const rows=[];
+  projects.forEach(proj=>{
+    getPhases(proj).forEach(ph=>{const r=(schedResults[proj.id]||{})[ph.key];if(r)rows.push({projName:proj.name,ph,r});});
+  });
+  if(!rows.length){w.innerHTML='';return;}
+  const allMs=rows.flatMap(r=>[r.r.start.getTime(),r.r.end.getTime()]);
+  const minMs=Math.min(...allMs),maxMs=Math.max(...allMs),span=maxMs-minMs||1;
+  let h=`<div class="tl-section"><div class="tl-heading">Timeline — all projects</div>`;
+  rows.forEach(({projName,ph,r})=>{
+    const left=((r.start.getTime()-minMs)/span*100).toFixed(1);
+    const width=Math.max((r.end.getTime()-r.start.getTime())/span*100,1.5).toFixed(1);
+    const shortLbl=ph.label.replace(/^(Fabrication|Finishing) — /,'');
+    h+=`<div class="tl-row">
+      <div class="tl-name" title="${esc(projName)} — ${ph.label}">${esc(projName)} · ${shortLbl}</div>
+      <div class="tl-track"><div class="tl-bar ${ph.barCls}" style="left:${left}%;width:${width}%"></div></div>
+      <div class="tl-end">${fmt(r.end)}</div>
+    </div>`;
+  });
+  h+=`<div class="tl-axis"><span>${fmt(new Date(minMs))}</span><span>${fmt(new Date(maxMs))}</span></div></div>`;
+  w.innerHTML=h;
+}
+function renderConflicts(){
+  const w=document.getElementById('sched-conflicts');
+  const conflicts=[];
+
+  // Build a set of (empId|date) pairs that are exempt from cap because they
+  // come from a singleDay phase (install with OT auto-approved).
+  const singleDayExempt=new Set();
+  for(const projId in schedResults){
+    const proj=projects.find(p=>p.id==projId);if(!proj)continue;
+    const phases=getPhases(proj);
+    phases.forEach(ph=>{
+      const r=schedResults[projId][ph.key];
+      if(!r||!ph.singleDay)return;
+      const dateStr=ds(r.start);
+      (r.assignees||[]).forEach(a=>{
+        if(a.type==='named'&&a.empId){
+          singleDayExempt.add(`${a.empId}|${dateStr}`);
+        } else if(a.isPool&&ph.poolId){
+          getMembers(ph.poolId).forEach(m=>singleDayExempt.add(`${m.id}|${dateStr}`));
+        }
+      });
+    });
+  }
+
+  for(const[empId,days]of Object.entries(committed)){
+    const person=CREW.find(c=>c.id===empId);if(!person)continue;
+    for(const[s,comm]of Object.entries(days)){
+      const d=dFromS(s);if(!isWD(person,d))continue;
+      // Skip days where this person is on a singleDay phase — OT pre-approved
+      if(singleDayExempt.has(`${empId}|${s}`))continue;
+      const exc=exceptions.find(e=>e.empId===empId&&e.date===s);
+      const ot=otApprovals.find(o=>o.empId===empId&&s>=o.start&&s<=o.end);
+      const dh=dayHrs(person,d.getDay());
+      const baseCap=exc?.type==='full'?0:exc?.type==='partial'?Math.max(0,dh-(exc.hoursLost||0)):dh;
+      // Approved OT raises the cap for the window
+      const cap=ot?Math.max(baseCap,ot.maxHrs):baseCap;
+      if(comm>cap+0.05)conflicts.push({person,s,comm:Math.round(comm*10)/10,cap});
+    }
+  }
+  if(!conflicts.length){w.innerHTML='';return;}
+  const sorted=conflicts.sort((a,b)=>a.s.localeCompare(b.s));
+  w.innerHTML=`<div class="conflict-panel">
+    <div class="conflict-title">Scheduling conflicts — ${sorted.length} day${sorted.length>1?'s':''} overcommitted</div>
+    ${sorted.slice(0,8).map(c=>{
+      const d=dFromS(c.s).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+      return`<div class="conflict-item">${c.person.name} — ${d}: ${c.comm} hrs committed / ${c.cap} hrs available</div>`;
+    }).join('')}
+    ${sorted.length>8?`<div class="conflict-item">…and ${sorted.length-8} more</div>`:''}
+  </div>`;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  PERSISTENCE LAYER
+//  State is stored as JSON blobs under named keys, matching the
+//  key-value pattern of the TED Staff Reviews backend. Two backends:
+//    • 'local'  → browser localStorage (this device only)
+//    • 'sheet'  → Google Apps Script /exec URL (shared, via JSONP read
+//                 + POST write), same as the staff-reviews app.
+// ════════════════════════════════════════════════════════════════
+const STORE_KEYS=['crew','eligibility','projects','assignments','phaseHours','exceptions','otApprovals'];
+const LS_PREFIX='tedsched:';
+const LS_BACKEND='tedsched:backend';   // 'local' | 'sheet'
+const LS_EXEC='tedsched:execUrl';
+
+let BACKEND=null;       // resolved at startup
+let EXEC_URL=null;
+let saveTimer=null;
+let lastSaveErr=null;
+
+// Collect current in-memory state into a plain object of JSON-ables.
+function snapshotState(){
+  return {
+    crew:CREW, eligibility, projects, assignments,
+    phaseHours, exceptions, otApprovals
+  };
+}
+// Apply a loaded state object back into the live bindings.
+function applyState(s){
+  if(!s||typeof s!=='object')return;
+  if(Array.isArray(s.crew))CREW=s.crew;
+  if(s.eligibility&&typeof s.eligibility==='object')eligibility=s.eligibility;
+  if(Array.isArray(s.projects))projects=s.projects;
+  if(s.assignments&&typeof s.assignments==='object')assignments=s.assignments;
+  if(s.phaseHours&&typeof s.phaseHours==='object')phaseHours=s.phaseHours;
+  if(Array.isArray(s.exceptions))exceptions=s.exceptions;
+  if(Array.isArray(s.otApprovals))otApprovals=s.otApprovals;
+}
+
+// ── localStorage backend ───────────────────────────────────────
+function lsSaveAll(){
+  const s=snapshotState();
+  STORE_KEYS.forEach(k=>{
+    try{localStorage.setItem(LS_PREFIX+k,JSON.stringify(s[k]));}catch(e){}
+  });
+}
+function lsLoadAll(){
+  const s={};let any=false;
+  STORE_KEYS.forEach(k=>{
+    const raw=localStorage.getItem(LS_PREFIX+k);
+    if(raw!=null){try{s[k]=JSON.parse(raw);any=true;}catch(e){}}
+  });
+  return any?s:null;
+}
+
+// ── Google Sheet (Apps Script) backend ─────────────────────────
+// Reads use JSONP (?callback=) to dodge CORS, identical to staff-reviews.
+function jsonpGet(url){
+  return new Promise((resolve,reject)=>{
+    const cb='__tedcb'+Math.random().toString(36).slice(2);
+    const sep=url.includes('?')?'&':'?';
+    const script=document.createElement('script');
+    let done=false;
+    const cleanup=()=>{if(script.parentNode)script.parentNode.removeChild(script);delete window[cb];};
+    window[cb]=(data)=>{done=true;cleanup();resolve(data);};
+    script.onerror=()=>{if(!done){cleanup();reject(new Error('Network error contacting the Sheet'));}};
+    script.src=url+sep+'callback='+cb;
+    document.body.appendChild(script);
+    setTimeout(()=>{if(!done){cleanup();reject(new Error('Timed out contacting the Sheet'));}},15000);
+  });
+}
+async function sheetLoadAll(){
+  const res=await jsonpGet(EXEC_URL);
+  if(!res||!res.ok)throw new Error(res&&res.error?res.error:'Sheet returned an error');
+  const data=res.data||{};
+  const s={};
+  STORE_KEYS.forEach(k=>{if(data[k]!=null)s[k]=data[k];});
+  return Object.keys(s).length?s:null;
+}
+// Writes POST one key at a time. Apps Script doPost stores {key,value}.
+// Note: a plain POST to Apps Script triggers no CORS preflight when the
+// content-type is text/plain, so the write succeeds even though we can't
+// read the response cross-origin. We treat a resolved fetch as success.
+async function sheetSaveKey(key,value){
+  await fetch(EXEC_URL,{
+    method:'POST',
+    mode:'no-cors',
+    headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify({key,value})
+  });
+}
+async function sheetSaveAll(){
+  const s=snapshotState();
+  for(const k of STORE_KEYS){
+    await sheetSaveKey(k,s[k]);
+  }
+}
+
+// ── Unified save (debounced) ────────────────────────────────────
+function persist(){
+  if(BACKEND==='local'){
+    try{lsSaveAll();setSyncStatus('saved');}catch(e){setSyncStatus('error',String(e));}
+    return;
+  }
+  if(BACKEND==='sheet'){
+    setSyncStatus('saving');
+    clearTimeout(saveTimer);
+    saveTimer=setTimeout(async()=>{
+      try{await sheetSaveAll();lastSaveErr=null;setSyncStatus('saved');}
+      catch(e){lastSaveErr=String(e);setSyncStatus('error',String(e));}
+    },600);
+  }
+}
+
+// ── Sync status pill ────────────────────────────────────────────
+function setSyncStatus(state,detail){
+  const el=document.getElementById('sync-status');if(!el)return;
+  const map={
+    local:{t:'● Local',c:'var(--color-text-tertiary)'},
+    saving:{t:'● Saving…',c:'var(--color-mojave)'},
+    saved:{t:BACKEND==='sheet'?'● Synced':'● Saved',c:'var(--color-farallon)'},
+    error:{t:'● Sync error',c:'var(--color-arroyo)'},
+    loading:{t:'● Loading…',c:'var(--color-mojave)'},
+  };
+  const m=map[state]||map.local;
+  el.textContent=m.t;
+  el.style.color=m.c;
+  el.title=detail?('Connection: '+detail+' — click for options'):'Click for connection options';
+}
+
+// ── Re-render everything after a state load ─────────────────────
+function renderAll(){
+  seedEligibilityIfMissing();
+  renderCrewEditor();
+  renderMatrix();
+  initExcForm();
+  renderProjList();
+  renderOTList();
+  if(typeof renderScheduleTab==='function'&&document.getElementById('tab-schedule')?.classList.contains('active'))renderScheduleTab();
+  if(typeof renderVizTab==='function'&&document.getElementById('tab-visualize')?.classList.contains('active'))renderVizTab();
+}
+// Ensure every crew member has an eligibility entry (after load).
+function seedEligibilityIfMissing(){
+  CREW.forEach(c=>{
+    if(!eligibility[c.id]){
+      eligibility[c.id]={};
+      POOLS.forEach(p=>{eligibility[c.id][p.id]=p.group==='fab'?(c.role==='Lead'?'P':''):'P';});
+    }
+  });
+}
+
+// ── Startup ─────────────────────────────────────────────────────
+async function startup(){
+  BACKEND=localStorage.getItem(LS_BACKEND);
+  EXEC_URL=localStorage.getItem(LS_EXEC);
+  if(!BACKEND){showSetupScreen();return;}
+  if(BACKEND==='sheet'&&!EXEC_URL){showSetupScreen();return;}
+
+  if(BACKEND==='local'){
+    const s=lsLoadAll();
+    if(s)applyState(s); // else keep seeded defaults
+    setSyncStatus('local');
+    renderAll();
+  } else if(BACKEND==='sheet'){
+    setSyncStatus('loading');
+    try{
+      const s=await sheetLoadAll();
+      if(s)applyState(s);
+      else await sheetSaveAll(); // first run on a fresh sheet — seed it
+      setSyncStatus('saved');
+    }catch(e){
+      setSyncStatus('error',String(e));
+      alert('Could not load from the Google Sheet:\n\n'+e+'\n\nThe app will show seeded defaults. Check the connection via the status indicator (top-right).');
+    }
+    renderAll();
+    startSheetPolling();
+  }
+}
+
+// Periodically re-pull from the Sheet so other people's changes appear.
+let pollTimer=null;
+function startSheetPolling(){
+  clearInterval(pollTimer);
+  pollTimer=setInterval(async()=>{
+    if(BACKEND!=='sheet')return;
+    if(document.hidden)return;            // don't poll a hidden tab
+    if(formDirty||editingId!=null)return; // don't clobber an in-progress edit
+    try{
+      const s=await sheetLoadAll();
+      if(s){applyState(s);renderAll();}
+    }catch(e){/* transient — leave current state */}
+  },15000);
+}
+
+// ── Setup screen wiring ─────────────────────────────────────────
+function showSetupScreen(){document.getElementById('setup-screen').style.display='block';}
+function hideSetupScreen(){document.getElementById('setup-screen').style.display='none';}
+
+document.getElementById('setup-local-btn').addEventListener('click',()=>{
+  localStorage.setItem(LS_BACKEND,'local');
+  BACKEND='local';EXEC_URL=null;
+  hideSetupScreen();
+  const s=lsLoadAll();if(s)applyState(s);
+  setSyncStatus('local');renderAll();
+});
+document.getElementById('setup-connect-btn').addEventListener('click',async()=>{
+  const url=document.getElementById('setup-exec-url').value.trim();
+  const errEl=document.getElementById('setup-error');
+  errEl.style.display='none';
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(url)){
+    errEl.textContent='That URL must start with https://script.google.com/macros/s/ and end with /exec';
+    errEl.style.display='block';return;
+  }
+  EXEC_URL=url;BACKEND='sheet';
+  errEl.style.display='none';
+  document.getElementById('setup-connect-btn').textContent='Connecting…';
+  try{
+    const s=await sheetLoadAll();
+    if(s)applyState(s); else await sheetSaveAll();
+    localStorage.setItem(LS_BACKEND,'sheet');
+    localStorage.setItem(LS_EXEC,url);
+    hideSetupScreen();
+    setSyncStatus('saved');renderAll();startSheetPolling();
+  }catch(e){
+    errEl.textContent='Could not reach that URL: '+e+'. Check the deployment is set to "Anyone" access.';
+    errEl.style.display='block';
+    document.getElementById('setup-connect-btn').textContent='Connect and launch →';
+  }
+});
+
+// Status pill click → connection options
+document.getElementById('sync-status').addEventListener('click',()=>{
+  const cur=BACKEND==='sheet'?('Shared Google Sheet\n'+EXEC_URL):'Local (this device only)';
+  const choice=prompt(
+    'Current connection:\n'+cur+'\n\n'+
+    'Type:\n'+
+    '  L  → switch to Local storage\n'+
+    '  S  → switch to / reconnect Shared Google Sheet\n'+
+    '  R  → re-enter setup screen\n'+
+    (lastSaveErr?('\nLast error: '+lastSaveErr):'')
+  );
+  if(!choice)return;
+  const c=choice.trim().toUpperCase();
+  if(c==='L'){
+    localStorage.setItem(LS_BACKEND,'local');BACKEND='local';clearInterval(pollTimer);
+    setSyncStatus('local');persist();
+    alert('Switched to local storage on this device.');
+  } else if(c==='S'){
+    const url=prompt('Paste your Apps Script Web App URL (ends in /exec):',EXEC_URL||'');
+    if(url&&/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(url.trim())){
+      EXEC_URL=url.trim();BACKEND='sheet';
+      localStorage.setItem(LS_BACKEND,'sheet');localStorage.setItem(LS_EXEC,EXEC_URL);
+      setSyncStatus('saving');persist();startSheetPolling();
+      alert('Reconnected. Your current data will sync to the Sheet.');
+    } else if(url){alert('That URL did not look right — it must end in /exec.');}
+  } else if(c==='R'){
+    showSetupScreen();
+  }
+});
+
+// ── Init ───────────────────────────────────────────────────────
+// (renderAll is called by startup() once a backend is resolved)
+startup();
+
+// End service checkbox toggles
+[['f-svc-install','f-svc-install-hrs','f-svc-install-notes',null,null,'f-svc-install-singleday','f-svc-install-date','f-svc-install-shared'],
+ ['f-svc-ship','f-svc-ship-hrs','f-svc-ship-notes',null,null,null,'f-svc-ship-date','f-svc-ship-shared'],
+ ['f-svc-delivery','f-svc-delivery-hrs','f-svc-delivery-notes','f-svc-delivery-split','f-svc-delivery-depart',null,'f-svc-delivery-date','f-svc-delivery-shared']].forEach(([cbId,hrsId,notesId,splitId,departId,sdId,dateId,sharedId])=>{
+  document.getElementById(cbId).addEventListener('change',function(){
+    const hrs=document.getElementById(hrsId);
+    const notes=document.getElementById(notesId);
+    hrs.disabled=!this.checked;
+    notes.disabled=!this.checked;
+    if(splitId){const sp=document.getElementById(splitId);sp.disabled=!this.checked;if(!this.checked)sp.checked=false;}
+    if(departId){document.getElementById(departId).disabled=!this.checked;}
+    if(sdId){const sd=document.getElementById(sdId);sd.disabled=!this.checked;if(!this.checked)sd.checked=false;}
+    if(dateId){const dt=document.getElementById(dateId);dt.disabled=!this.checked;if(!this.checked)dt.value='';}
+    if(sharedId){const sw=document.getElementById(sharedId);sw.disabled=!this.checked;if(!this.checked)sw.value='';}
+    if(!this.checked){hrs.value='';notes.value='';}
+    updateEndSvcVisibility();
+  });
+});
+function updateEndSvcVisibility(){
+  const type=document.getElementById('f-type').value;
+  const fabTypes=['','leaded','mosaic','mirror'];
+  document.getElementById('f-endsvc-section').style.display=fabTypes.includes(type)?'block':'none';
+}
+document.getElementById('f-type').addEventListener('change',updateEndSvcVisibility);
+updateEndSvcVisibility(); // show on load
+</script>
+</body>
+</html>
